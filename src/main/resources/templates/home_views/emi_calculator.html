@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMI Calculator</title>
+    <link rel="stylesheet" href="/css/emi_calculator.css">
+</head>
+<body>
+
+    <!-- Desktop Sidebar -->
+    <div class="visible-desktop">
+        <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    </div>
+
+    <!-- Mobile Header -->
+    <div class="visible-mobile">
+            <div th:replace="~{fragments/header :: header}"></div>
+    </div>
+
+
+    
+    <!-- Main Content -->
+    <div class="content">
+        <div class="calculator-container">
+            <h1 class="calculator-title">EMI Calculator</h1>
+            
+            <div class="form-group">
+                <label class="form-label" for="loanAmount">Loan Amount (₹)</label>
+                <input type="number" id="loanAmount" class="form-input" placeholder="Enter loan amount" oninput="validateNumberInput(this)">
+                <div id="loanAmountError" class="error-message">Please enter a valid loan amount</div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="interestRate">Annual Interest Rate (%)</label>
+                <input type="number" id="interestRate" class="form-input" placeholder="Enter annual rate" oninput="validateNumberInput(this)">
+                <div id="interestRateError" class="error-message">Please enter a valid interest rate</div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="loanTenure">Loan Tenure (months)</label>
+                <input type="number" id="loanTenure" class="form-input" placeholder="Enter tenure in months" oninput="validateNumberInput(this)">
+                <div id="loanTenureError" class="error-message">Please enter a valid tenure</div>
+            </div>
+            
+            <button class="calculate-btn" onclick="calculateEMI()">Calculate EMI</button>
+            
+            <div id="result" class="result">
+                <div class="result-item">
+                    <span class="result-label">Monthly EMI:</span>
+                    <span class="result-value" id="emiValue">₹0</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Total Interest:</span>
+                    <span class="result-value" id="interestValue">₹0</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Total Payment:</span>
+                    <span class="result-value" id="totalValue">₹0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function validateNumberInput(input) {
+            const errorSpan = document.getElementById(input.id + "Error");
+            if (input.value === "" || isNaN(input.value) || parseFloat(input.value) <= 0) {
+                errorSpan.style.display = "block";
+                input.style.borderColor = "#dc3545";
+            } else {
+                errorSpan.style.display = "none";
+                input.style.borderColor = "#28a745";
+            }
+        }
+        
+        function calculateEMI() {
+            const principal = parseFloat(document.getElementById("loanAmount").value);
+            const annualRate = parseFloat(document.getElementById("interestRate").value);
+            const tenureMonths = parseInt(document.getElementById("loanTenure").value);
+            
+            if (isNaN(principal) || isNaN(annualRate) || isNaN(tenureMonths) || principal <= 0 || annualRate <= 0 || tenureMonths <= 0) {
+                alert("Please enter valid numbers in all fields!");
+                return;
+            }
+            
+            const monthlyRate = annualRate / 12 / 100;  
+            const emi = (principal * monthlyRate * Math.pow(1 + monthlyRate, tenureMonths)) /
+                        (Math.pow(1 + monthlyRate, tenureMonths) - 1);
+            const totalPayment = emi * tenureMonths;
+            const totalInterest = totalPayment - principal;
+            
+            // Format numbers with Indian currency format
+            const formatCurrency = (amount) => {
+                return new Intl.NumberFormat('en-IN', {
+                    style: 'currency',
+                    currency: 'INR',
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 0
+                }).format(amount);
+            };
+            
+            document.getElementById("emiValue").textContent = formatCurrency(emi);
+            document.getElementById("interestValue").textContent = formatCurrency(totalInterest);
+            document.getElementById("totalValue").textContent = formatCurrency(totalPayment);
+            
+            document.getElementById("result").style.display = "block";
+        }
+    </script>
+</body>
+</html>

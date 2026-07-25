@@ -1,0 +1,226 @@
+* {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            display: flex;
+            height: 100vh;
+            overflow: auto;
+        }
+        .visible-desktop { display: block !important; }
+        .visible-mobile { display: none !important; }
+
+        .visible-desktop {
+            width: 250px;
+            background: #6c5ce7;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+        }
+
+        .visible-desktop .brand {
+            font-size: 1.6rem;
+            font-weight: bold;
+            text-align: center;
+            padding: 20px 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .visible-desktop a {
+            padding: 14px 20px;
+            text-decoration: none;
+            color: #ecf0f1;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            transition: background 0.2s;
+            cursor: pointer;
+        }
+
+        .visible-desktop a:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .visible-desktop a.active {
+            background: #574b90;
+            font-weight: bold;
+        }
+
+        .content {
+            flex: 1;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .home-container {
+            background: white;
+            padding: 40px 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            max-width: 440px;
+            width: 100%;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 40px auto;
+            overflow: auto;
+            align-self: flex-start;
+        }
+
+        .home-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 25px;
+        }
+
+        .home-desc {
+            font-size: 1.09rem;
+            color: #6c5ce7;
+            margin-bottom: 32px;
+            font-weight: 500;
+        }
+
+        .home-links {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            width: 100%;
+        }
+
+        .home-link-btn {
+            display: block;
+            background: linear-gradient(135deg, #6c5ce7 0%, #574b90 100%);
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            padding: 18px 0;
+            border: none;
+            border-radius: 12px;
+            text-decoration: none;
+            transition: box-shadow 0.2s, transform 0.2s;
+            box-shadow: 0 4px 12px rgba(108,92,231,0.08);
+            cursor: pointer;
+        }
+
+        .home-link-btn:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 8px 22px rgba(108,92,231,0.17);
+            background: linear-gradient(135deg, #574b90 0%, #6c5ce7 100%);
+        }
+
+        @media (max-width: 768px) {
+            .visible-mobile { display: block !important; }
+                body {
+                    flex-direction: column;
+                    overflow: auto;
+                }
+                
+                .visible-desktop { display: none !important; }
+                .visible-mobile {
+                    width: 100%;
+                    height: auto;
+                    position: static;
+                    flex-direction: row;
+                    flex-wrap: wrap;
+                    justify-content: center;
+                    padding: 15px 10px;
+                    min-height: auto;
+                    gap: 5px;
+                }
+                
+                .visible-mobile .brand {
+                    display: none; /* hides the Calculator brand on mobile */
+                }
+                
+                .visible-mobile a {
+                    flex: 1 1 0;
+                    min-width: 0;
+                    padding: 8px 4px;
+                    text-align: center;
+                    font-size: 0.75rem;
+                    margin: 0;
+                    border-radius: 6px;
+                    white-space: normal;
+                    line-height: 1.2;
+                    word-break: break-word;
+                }
+
+                /*mobile header styles */
+                .mobile-header-content {
+                    background: #6c5ce7;
+                    color: white;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    padding: 14px 16px;
+                    border-bottom: 1px solid #574b90;
+                }
+
+                .mobile-header-title {
+                    font-size: 1.2em;
+                    font-weight: bold 900;
+                    color: white;
+                    text-decoration: none;
+                    letter-spacing: 1.5px;
+                    
+                }
+
+                .mobile-header-menu {
+                    font-size: 2em;
+                    cursor: pointer;
+                }
+                .mobile-header-content a {
+                    color: white;
+                    margin: 0 10px;
+                    text-decoration: none;
+                    font-weight: 500;
+                }
+                    .mobile-header-nav {
+                    background: #6c5ce7;
+                    border-radius: 0 0 10px 10px;
+                    box-shadow: 0 8px 16px rgba(0,0,0,0.07);
+                    text-align: center;
+                    z-index: 1000;
+                    position: relative;
+                }
+                .mobile-header-nav a {
+                    display: block;
+                    padding: 15px 20px;
+                    color: #fff !important;   /* Ensures links are visible on purple bg */
+                    text-decoration: none;
+                    font-weight: 300;
+                    border-bottom: 1px solid #574b90;
+                    font-size: 1.1em;
+                    background: none;
+                }
+                .mobile-header-nav a:last-child {
+                    border-bottom: none;
+                }
+
+            .content {
+                flex: 1;
+                height: auto;
+                min-height: calc(100vh - 160px);
+                padding: 15px;
+            }
+
+            .home-container {
+                padding: 25px 15px;
+                margin: 0;
+                max-width: 100%;
+                margin-top: 0;
+            }
+
+            .home-title {
+                font-size: 1.5rem;
+            }
+        }

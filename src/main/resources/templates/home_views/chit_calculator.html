@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chit Fund Calculator</title>
+    <link rel="stylesheet" th:href="@{/css/chit_calculator.css}">
+</head>
+<body>
+    <!-- Desktop Sidebar -->
+    <div class="visible-desktop">
+        <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    </div>
+
+    <!-- Mobile Header -->
+    <div class="visible-mobile">
+            <div th:replace="~{fragments/header :: header}"></div>
+    </div>
+    <div class="content">
+        <div class="calculator-container">
+            <h1 class="calculator-title">💰 Chit Fund Calculator</h1>
+            <h4 class="home-desc">Calculate your chit fund investment and returns</h4>
+
+            <div class="payment-type-toggle">
+                <button class="toggle-btn active" id="fixedBtn">Fixed Monthly Payment</button>
+                <button class="toggle-btn" id="variableBtn">Variable Payments</button>
+            </div>
+
+            <div id="fixedPaymentSection">
+                <div class="form-group">
+                    <label class="form-label" for="monthlyPayment">Monthly Payment Amount (₹)</label>
+                    <input type="number" id="monthlyPayment" class="form-input" placeholder="Enter monthly payment" value="10000" min="1">
+                    <div id="monthlyPaymentError" class="error-message">Please enter a valid monthly payment</div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="totalMonths">Total Number of Months</label>
+                <input type="number" id="totalMonths" class="form-input" placeholder="Enter total months" value="20" min="1">
+                <div id="totalMonthsError" class="error-message">Please enter valid number of months</div>
+            </div>
+
+            <div class="variable-payments-section" id="variablePaymentsSection">
+                <h4>Enter Payment for Each Month</h4>
+                <div class="month-payment-grid" id="monthPaymentGrid">
+                    <!-- Month inputs will be generated here -->
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="amountReceived">Amount You Received / Will Receive (₹)</label>
+                <input type="number" id="amountReceived" class="form-input" placeholder="Enter amount received" value="190000" min="1">
+                <div id="amountReceivedError" class="error-message">Please enter a valid amount</div>
+                <div class="info-text" id="expectedAmountInfo">Expected pool: ₹2,00,000</div>
+            </div>
+
+            <div class="checkbox-group">
+                <input type="checkbox" id="wonChit" checked>
+                <label for="wonChit">I won the chit during the period (not at the end)</label>
+            </div>
+
+            <div class="win-month-input" id="winMonthInput" style="display: block;">
+                <div class="form-group">
+                    <label class="form-label" for="winMonth">Month When You Won</label>
+                    <input type="number" id="winMonth" class="form-input" placeholder="Enter winning month" value="4" min="1">
+                    <div id="winMonthError" class="error-message">Please enter a valid month</div>
+                    <div class="info-text">If you won mid-term, enter the month number</div>
+                </div>
+            </div>
+
+            <button class="calculate-btn" id="calculateBtn">Calculate Chit Returns</button>
+
+            <div id="result" class="result">
+                <h3>Chit Fund Calculation Results:</h3>
+                <div id="resultsContent">
+                    <!-- Results will be populated here -->
+                </div>
+            </div>
+
+            <div class="loan-perspective-note" id="loanPerspective" style="display: none;">
+                <!-- Loan perspective note will be shown for mid-term wins -->
+            </div>
+
+            <div class="info-box">
+                <strong>Note:</strong> When you win a chit mid-term, you're essentially getting a loan at a very competitive rate. The calculator shows you the true interest cost compared to traditional loans like personal loans (12-18%) or credit cards (36-42%).
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let paymentType = 'fixed';
+
+        function toggleMobileMenu() {
+            const nav = document.getElementById('mobileNav');
+            nav.style.display = nav.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function validateNumberInput(input) {
+            const errorSpan = document.getElementById(input.id + "Error");
+            if (!errorSpan) return true;
+            
+            if (input.value === "" || isNaN(input.value) || Number(input.value) < 0) {
+                errorSpan.style.display = "block";
+                return false;
+            } else {
+                errorSpan.style.display = "none";
+                return true;
+            }
+        }
+
+        function setPaymentType(type) {
+            paymentType = type;
+            
+            document.getElementById('fixedBtn').classList.remove('active');
+            document.getElementById('variableBtn').classList.remove('active');
+            
+            if (type === 'fixed') {
+                document.getElementById('fixedBtn').classList.add('active');
+            } else {
+                document.getElementById('variableBtn').classList.add('active');
+            }
+
+            const fixedSection = document.getElementById('fixedPaymentSection');
+            const variableSection = document.getElementById('variablePaymentsSection');
+
+            if (type === 'fixed') {
+                fixedSection.style.display = 'block';
+                variableSection.style.display = 'none';
+            } else {
+                fixedSection.style.display = 'none';
+                variableSection.style.display = 'block';
+                generateMonthInputs();
+            }
+
+            updateExpectedAmount();
+        }
+
+        function generateMonthInputs() {
+            if (paymentType !== 'variable') return;
+
+            const totalMonths = parseInt(document.getElementById('totalMonths').value) || 0;
+            const grid = document.getElementById('monthPaymentGrid');
+            grid.innerHTML = '';
+
+            for (let i = 1; i <= totalMonths; i++) {
+                const monthItem = document.createElement('div');
+                monthItem.className = 'month-payment-item';
+                monthItem.innerHTML = `
+                    <label>Month ${i}</label>
+                    <input type="number" class="month-payment" id="month_${i}" placeholder="₹ 0" value="10000" min="0">
+                `;
+                grid.appendChild(monthItem);
+                
+                document.getElementById(`month_${i}`).addEventListener('input', updateExpectedAmount);
+            }
+        }
+
+        function toggleWinMonth() {
+            const checkbox = document.getElementById('wonChit');
+            const winMonthInput = document.getElementById('winMonthInput');
+            
+            if (checkbox.checked) {
+                winMonthInput.style.display = 'block';
+            } else {
+                winMonthInput.style.display = 'none';
+            }
+        }
+
+        function getMonthlyPayments() {
+            if (paymentType === 'fixed') {
+                const monthlyPayment = parseFloat(document.getElementById('monthlyPayment').value) || 0;
+                const totalMonths = parseInt(document.getElementById('totalMonths').value) || 0;
+                return Array(totalMonths).fill(monthlyPayment);
+            } else {
+                const totalMonths = parseInt(document.getElementById('totalMonths').value) || 0;
+                const payments = [];
+                for (let i = 1; i <= totalMonths; i++) {
+                    const input = document.getElementById(`month_${i}`);
+                    const payment = input ? parseFloat(input.value) || 0 : 0;
+                    payments.push(payment);
+                }
+                return payments;
+            }
+        }
+
+        function updateExpectedAmount() {
+            const payments = getMonthlyPayments();
+            const expectedPool = payments.reduce((sum, payment) => sum + payment, 0);
+            
+            document.getElementById('expectedAmountInfo').textContent = 
+                `Expected pool: ${formatCurrency(expectedPool)}`;
+        }
+
+        function formatCurrency(amount) {
+            return '₹' + amount.toLocaleString('en-IN', {
+                maximumFractionDigits: 0
+            });
+        }
+
+        function calculateChit() {
+            const payments = getMonthlyPayments();
+            const totalMonths = payments.length;
+            const wonChit = document.getElementById('wonChit').checked;
+            const winMonth = wonChit ? parseInt(document.getElementById('winMonth').value) : 0;
+            const amountReceived = parseFloat(document.getElementById('amountReceived').value);
+
+            // Validation
+            if (totalMonths === 0) {
+                alert('Please enter total number of months');
+                return;
+            }
+
+            if (payments.some(p => isNaN(p) || p < 0)) {
+                alert('Please enter valid payment amounts');
+                return;
+            }
+
+            if (!amountReceived || amountReceived <= 0) {
+                alert('Please enter the amount you received or will receive');
+                return;
+            }
+
+            if (wonChit && (winMonth < 1 || winMonth > totalMonths)) {
+                alert('Winning month must be between 1 and ' + totalMonths);
+                return;
+            }
+
+            const totalPoolAmount = payments.reduce((sum, payment) => sum + payment, 0);
+            const totalInvestment = totalPoolAmount;
+
+            let resultsHTML = '';
+            let loanPerspectiveHTML = '';
+
+            if (!wonChit) {
+                // Regular scenario - received at the end
+                const netReturn = amountReceived - totalInvestment;
+                const returnPercentage = ((netReturn / totalInvestment) * 100).toFixed(2);
+                const isProfit = netReturn > 0;
+                const difference = amountReceived - totalPoolAmount;
+                const differenceLabel = difference >= 0 ? 'Bonus Amount' : 'Discount Amount';
+
+                const monthlyRate = calculateMonthlyReturn(payments, amountReceived);
+                const annualReturnFromMonthly = monthlyRate * 12;
+
+                resultsHTML = `
+                    <p><span class="highlight">Payment Type:</span> ${paymentType === 'fixed' ? 'Fixed Monthly' : 'Variable'}</p>
+                    <p><span class="highlight">Total Investment:</span> ${formatCurrency(totalInvestment)}</p>
+                    <p><span class="highlight">Amount Received:</span> ${formatCurrency(amountReceived)}</p>
+                    <p><span class="highlight">${differenceLabel}:</span> ${formatCurrency(Math.abs(difference))}</p>
+                    <p><span class="highlight">${isProfit ? 'Net Profit' : 'Net Loss'}:</span> ${formatCurrency(Math.abs(netReturn))} (${returnPercentage}%)</p>
+                    <p><span class="highlight">Monthly Return (XIRR):</span> ${monthlyRate.toFixed(2)}% per month</p>
+                    <p><span class="highlight">Annualized Return:</span> ${annualReturnFromMonthly.toFixed(2)}% per year</p>
+                `;
+
+                document.getElementById('loanPerspective').style.display = 'none';
+
+            } else {
+                // Won chit mid-term scenario - LOAN PERSPECTIVE
+                const paymentsBeforeWinning = payments.slice(0, winMonth);
+                const amountPaidBeforeWinning = paymentsBeforeWinning.reduce((sum, p) => sum + p, 0);
+                const remainingPayments = payments.slice(winMonth);
+                const remainingPaymentsTotal = remainingPayments.reduce((sum, p) => sum + p, 0);
+                
+                const netCashInHand = amountReceived - amountPaidBeforeWinning;
+                const totalRepayment = remainingPaymentsTotal;
+                const interestCost = totalRepayment - netCashInHand;
+                const isGoodDeal = interestCost < netCashInHand * 0.15;
+                
+                const loanMonthlyRate = calculateLoanInterestRate(netCashInHand, remainingPayments);
+                const loanAnnualRate = loanMonthlyRate * 12;
+                
+                const difference = amountReceived - totalPoolAmount;
+                const serviceFee = Math.abs(difference);
+                
+                resultsHTML = `
+                    <p><span class="highlight">Payment Type:</span> ${paymentType === 'fixed' ? 'Fixed Monthly' : 'Variable'}</p>
+                    <p><span class="highlight">Won on Month:</span> Month ${winMonth}</p>
+                    <p><span class="highlight">Amount Received:</span> ${formatCurrency(amountReceived)}</p>
+                    <p><span class="highlight">Already Paid (Before Winning):</span> ${formatCurrency(amountPaidBeforeWinning)}</p>
+                    <p><span class="highlight">Net Cash in Hand (Loan Amount):</span> ${formatCurrency(netCashInHand)}</p>
+                    <p><span class="highlight">Total Repayment (Over ${remainingPayments.length} months):</span> ${formatCurrency(remainingPaymentsTotal)}</p>
+                    <p><span class="highlight">Interest Cost:</span> ${formatCurrency(Math.abs(interestCost))}</p>
+                    <p><span class="highlight">Monthly Interest Rate:</span> ${loanMonthlyRate.toFixed(2)}%</p>
+                    <p><span class="highlight">Annual Interest Rate:</span> ${loanAnnualRate.toFixed(2)}%</p>
+                    <p><span class="highlight">Service Fee (Discount):</span> ${formatCurrency(serviceFee)}</p>
+                `;
+
+                loanPerspectiveHTML = `
+                    <h4>💡 Loan Perspective - What This Really Means</h4>
+                    <p><strong>You got a loan of ${formatCurrency(netCashInHand)}</strong> at <strong>${loanAnnualRate.toFixed(2)}% annual interest</strong>.</p>
+                    <p>• You're repaying ${formatCurrency(remainingPaymentsTotal)} over ${remainingPayments.length} months</p>
+                    <p>• Interest cost: ${formatCurrency(interestCost)} (only ${((interestCost/netCashInHand)*100).toFixed(2)}% of loan amount)</p>
+                    <p>• This is ${loanAnnualRate < 12 ? '<strong>much cheaper</strong>' : 'comparable to'} personal loans (12-18%) or credit cards (36-42%)</p>
+                    <p>• ${isGoodDeal ? '✅ <strong>Excellent deal!</strong>' : '⚠️ Compare with other loan options'} You're getting money at a very competitive rate.</p>
+                `;
+
+                document.getElementById('loanPerspective').style.display = 'block';
+                document.getElementById('loanPerspective').innerHTML = loanPerspectiveHTML;
+            }
+
+            document.getElementById('resultsContent').innerHTML = resultsHTML;
+            document.getElementById('result').style.display = 'block';
+        }
+
+        function calculateLoanInterestRate(loanAmount, emiPayments) {
+            const totalRepayment = emiPayments.reduce((sum, p) => sum + p, 0);
+            const numMonths = emiPayments.length;
+            
+            if (loanAmount <= 0 || numMonths <= 0) return 0;
+            
+            let rate = 0.005;
+            const tolerance = 0.0001;
+            const maxIterations = 100;
+            
+            for (let i = 0; i < maxIterations; i++) {
+                let pv = loanAmount;
+                let derivative = 0;
+                
+                for (let month = 1; month <= numMonths; month++) {
+                    const discountFactor = Math.pow(1 + rate, month);
+                    pv -= emiPayments[month - 1] / discountFactor;
+                    derivative += emiPayments[month - 1] * month / Math.pow(1 + rate, month + 1);
+                }
+                
+                if (Math.abs(pv) < tolerance) {
+                    return rate * 100;
+                }
+                
+                const newRate = rate - pv / derivative;
+                if (Math.abs(newRate - rate) < tolerance * 0.01) {
+                    return newRate * 100;
+                }
+                
+                rate = newRate;
+                
+                if (rate < 0) rate = 0.001;
+                if (rate > 0.1) rate = 0.1;
+            }
+            
+            return rate * 100;
+        }
+
+        function calculateMonthlyReturn(payments, finalAmount) {
+            let rate = 0.01;
+            const tolerance = 0.0001;
+            const maxIterations = 100;
+            const totalMonths = payments.length;
+            
+            for (let i = 0; i < maxIterations; i++) {
+                let npv = -finalAmount;
+                let derivative = 0;
+                
+                for (let month = 0; month < totalMonths; month++) {
+                    const monthsToEnd = totalMonths - month;
+                    const discountFactor = Math.pow(1 + rate, monthsToEnd);
+                    npv += payments[month] * discountFactor;
+                    derivative += payments[month] * monthsToEnd * Math.pow(1 + rate, monthsToEnd - 1);
+                }
+                
+                const newRate = rate - npv / derivative;
+                
+                if (Math.abs(newRate - rate) < tolerance) {
+                    return newRate * 100;
+                }
+                
+                rate = newRate;
+            }
+            
+            return rate * 100;
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('fixedBtn').addEventListener('click', () => setPaymentType('fixed'));
+            document.getElementById('variableBtn').addEventListener('click', () => setPaymentType('variable'));
+            document.getElementById('monthlyPayment').addEventListener('input', updateExpectedAmount);
+            document.getElementById('totalMonths').addEventListener('input', () => {
+                updateExpectedAmount();
+                if (paymentType === 'variable') generateMonthInputs();
+            });
+            document.getElementById('wonChit').addEventListener('change', toggleWinMonth);
+            document.getElementById('calculateBtn').addEventListener('click', calculateChit);
+            
+            updateExpectedAmount();
+        });
+    </script>
+</body>
+</html>

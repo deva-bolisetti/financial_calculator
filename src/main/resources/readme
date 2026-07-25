@@ -1,0 +1,4 @@
+// Run to generate docker image
+docker build -t devabolisetti/calculator:latest .
+
+docker tag devabolisetti/calculator:latest devabolisetti/calculator:v{$version}

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<title>Calculator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="/css/home.css">
+</head>
+
+<body>
+  <!-- Desktop Sidebar -->
+    <div class="visible-desktop">
+        <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    </div>
+
+    <!-- Mobile Header -->
+    <div class="visible-mobile">
+            <div th:replace="~{fragments/header :: header}"></div>
+    </div>
+
+  <div class="content">
+  <div class="home-container">
+    <h1 class="home-title">Welcome to Calculator Suite</h1>
+    <p class="home-desc">
+      Your privacy is guaranteed; No data is processed or stored.<br>
+      Select a calculator to begin:
+    </p>
+    <div class="home-links">
+      <a th:href="@{/interest_rate_calculator}" class="home-link-btn">Interest Rate Calculator</a>
+      <a th:href="@{/interest_calculator}" class="home-link-btn">Interest Calculator</a>
+      <a th:href="@{/chit_fund_calculator}" class="home-link-btn">Chit Fund Calculator</a>
+      <a th:href="@{/emi_calculator}" class="home-link-btn">EMI Calculator</a>
+      <a th:href="@{/sip_calculator}" class="home-link-btn">SIP Calculator</a>
+      <a th:href="@{/fd_calculator}" class="home-link-btn">FD Calculator</a>
+      <a th:href="@{/contact}" class="home-link-btn">Contact Us</a>
+    </div>
+  </div>
+</div>
+
+
+</body>
+
+</html>

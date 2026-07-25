@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head></head>
+<head>
+    <meta charset="UTF-8">
+    <title>About - Financial Calculator</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <style>
+        /* Reset and Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        .visible-desktop { display: block !important; }
+        .visible-mobile { display: none !important; }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            display: flex;
+            height: 100vh;
+            overflow: auto;
+        }
+
+        /* Purple Sidebar Styling */
+        .visible-desktop {
+            width: 250px;
+            background: #6c5ce7;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+        }
+
+        .visible-desktop .brand {
+            font-size: 1.6rem;
+            font-weight: bold;
+            text-align: center;
+            padding: 20px 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .visible-desktop a {
+            padding: 14px 20px;
+            text-decoration: none;
+            color: #ecf0f1;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            transition: background 0.2s;
+        }
+
+        .visible-desktop a:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .visible-desktop a.active {
+            background: #574b90;
+            font-weight: bold;
+        }
+
+        /* Main Content Area */
+        .content {
+            flex: 1;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        /* About Container */
+        .about-container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            border-top-right-radius: 25px;
+            border-bottom-right-radius: 25px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            max-width: 800px;
+            width: 100%;
+            overflow: auto;
+            align-self: flex-start;
+            margin-top: 20px;
+        }
+
+        .about-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            text-align: center;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .about-subtitle {
+            font-size: 1.2rem;
+            color: #6c5ce7;
+            margin-bottom: 30px;
+            font-weight: 500;
+            text-align: center;
+            font-style: italic;
+        }
+
+        .about-content {
+            line-height: 1.7;
+            color: #555;
+            font-size: 1.1rem;
+        }
+
+        .about-content h2 {
+            color: #333;
+            font-size: 1.8rem;
+            margin-top: 35px;
+            margin-bottom: 15px;
+            font-weight: 600;
+            border-bottom: 2px solid #6c5ce7;
+            padding-bottom: 8px;
+        }
+
+        .about-content h2:first-of-type {
+            margin-top: 0;
+        }
+
+        .about-content p {
+            margin-bottom: 20px;
+            text-align: justify;
+        }
+
+        .about-content ul {
+            margin: 20px 0;
+            padding-left: 25px;
+        }
+
+        .about-content li {
+            margin-bottom: 12px;
+            position: relative;
+        }
+
+        .about-content li::marker {
+            color: #6c5ce7;
+            font-weight: bold;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin: 30px 0;
+        }
+
+        .feature-card {
+            background: linear-gradient(135deg, #f8f9ff 0%, #e8f0ff 100%);
+            padding: 25px;
+            border-radius: 15px;
+            border-left: 4px solid #6c5ce7;
+            box-shadow: 0 5px 15px rgba(108,92,231,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(108,92,231,0.15);
+        }
+
+        .feature-card h3 {
+            color: #6c5ce7;
+            font-size: 1.3rem;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .feature-card p {
+            color: #666;
+            font-size: 1rem;
+            line-height: 1.6;
+        }
+
+        .highlight-box {
+            background: linear-gradient(135deg, #fff3cd 0%, #ffeeba 100%);
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 4px solid #ffc107;
+            margin: 25px 0;
+        }
+
+        .highlight-box h3 {
+            color: #856404;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .highlight-box p {
+            color: #856404;
+            margin: 0;
+        }
+
+        .stats-container {
+            display: flex;
+            justify-content: space-around;
+            margin: 30px 0;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #6c5ce7 0%, #574b90 100%);
+            color: white;
+            border-radius: 15px;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .stat-number {
+            font-size: 2.2rem;
+            font-weight: 700;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .contact-section {
+            background: linear-gradient(135deg, #e8f5e8 0%, #d4edda 100%);
+            padding: 25px;
+            border-radius: 15px;
+            border-left: 4px solid #28a745;
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        .contact-section h3 {
+            color: #155724;
+            margin-bottom: 15px;
+            font-size: 1.4rem;
+        }
+
+        .contact-section p {
+            color: #155724;
+            margin: 10px 0;
+            font-size: 1.1rem;
+        }
+
+        .contact-section a {
+            color: #6c5ce7;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .contact-section a:hover {
+            text-decoration: underline;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+           .visible-mobile { display: block !important; }
+            body {
+                    flex-direction: column;
+                    overflow: auto;
+            }
+                
+                .visible-desktop { display: none !important; }
+            .visible-mobile {
+                width: 100%;
+                height: auto;
+                position: static;
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+                padding: 15px 10px;
+                min-height: auto;
+                gap: 5px;
+            }
+            
+            .visible-mobile .brand {
+                display: none; /* hides the Calculator brand on mobile */
+            }
+            
+            .visible-mobile a {
+                flex: 1 1 0;
+                min-width: 0;
+                padding: 8px 4px;
+                text-align: center;
+                font-size: 0.75rem;
+                margin: 0;
+                border-radius: 6px;
+                white-space: normal;
+                line-height: 1.2;
+                word-break: break-word;
+            }
+
+            /*mobile header styles */
+            .mobile-header-content {
+                background: #6c5ce7;
+                color: white;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 14px 16px;
+                border-bottom: 1px solid #574b90;
+            }
+
+            .mobile-header-title {
+                font-size: 1.2em;
+                font-weight: bold 900;
+                color: white;
+                text-decoration: none;
+                letter-spacing: 1.5px;
+                
+            }
+
+            .mobile-header-menu {
+                font-size: 2em;
+                cursor: pointer;
+            }
+            .mobile-header-content a {
+                color: white;
+                margin: 0 10px;
+                text-decoration: none;
+                font-weight: 500;
+            }
+                .mobile-header-nav {
+                background: #6c5ce7;
+                border-radius: 0 0 10px 10px;
+                box-shadow: 0 8px 16px rgba(0,0,0,0.07);
+                text-align: center;
+                z-index: 1000;
+                position: relative;
+            }
+            .mobile-header-nav a {
+                display: block;
+                padding: 15px 20px;
+                color: #fff !important;   /* Ensures links are visible on purple bg */
+                text-decoration: none;
+                font-weight: 300;
+                border-bottom: 1px solid #574b90;
+                font-size: 1.1em;
+                background: none;
+            }
+            .mobile-header-nav a:last-child {
+                border-bottom: none;
+            }
+                    
+            .content {
+                flex: 1;
+                height: auto;
+                min-height: calc(100vh - 160px);
+                padding: 15px;
+            }
+            
+            .about-container {
+                padding: 25px 20px;
+                margin: 0;
+                max-width: 100%;
+                margin-top: 0;
+            }
+            
+            .about-title {
+                font-size: 2rem;
+            }
+
+            .about-subtitle {
+                font-size: 1rem;
+            }
+
+            .about-content {
+                font-size: 1rem;
+            }
+
+            .about-content h2 {
+                font-size: 1.5rem;
+            }
+
+            .feature-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+
+            .stats-container {
+                flex-direction: column;
+            }
+
+            .stat-item {
+                min-width: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Desktop Sidebar -->
+    <div class="visible-desktop">
+        <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    </div>
+
+    <!-- Mobile Header -->
+    <div class="visible-mobile">
+            <div th:replace="~{fragments/header :: header}"></div>
+    </div>
+    
+    <div class="content">
+        <div class="about-container">
+            <h1 class="about-title">About Financial Calculator</h1>
+            <p class="about-subtitle">Your trusted companion for smart financial planning and investment decisions</p>
+
+            <div class="about-content">
+                <p>Welcome to Financial Calculator, your comprehensive suite of financial planning tools designed to empower you with the knowledge and insights needed to make informed investment decisions. Whether you're planning for retirement, calculating loan EMIs, or exploring investment options, our calculators provide accurate, real-time results to guide your financial journey.</p>
+
+                <h2>Our Mission</h2>
+                <p>To democratize financial planning by providing free, accessible, and accurate financial calculators that help individuals make informed decisions about their money. We believe that everyone deserves access to professional-grade financial planning tools, regardless of their background or financial expertise.</p>
+
+                <div class="highlight-box">
+                    <h3>🔒 Privacy First Approach</h3>
+                    <p>Your privacy is our top priority. All calculations are performed locally in your browser - no data is stored, transmitted, or processed on our servers. Your financial information remains completely confidential.</p>
+                </div>
+
+                <h2>Our Calculators</h2>
+                <div class="feature-grid">
+                    <div class="feature-card">
+                        <h3>🎯 SIP Calculator</h3>
+                        <p>Plan your systematic investment journey with flexible frequency options, duration settings, and separate calculations for mutual funds vs traditional investments. Perfect for long-term wealth creation.</p>
+                    </div>
+                    
+                    <div class="feature-card">
+                        <h3>💰 Fixed Deposit Calculator</h3>
+                        <p>Calculate FD returns with precision, including tax implications, various compounding frequencies, and post-tax maturity amounts. Make informed decisions about your fixed deposits.</p>
+                    </div>
+                    
+                    <div class="feature-card">
+                        <h3>🏠 EMI Calculator</h3>
+                        <p>Plan your loans effectively with detailed EMI calculations, amortization schedules, and total interest payouts. Compare different loan scenarios easily.</p>
+                    </div>
+                    
+                    <div class="feature-card">
+                        <h3>📈 Interest Calculator</h3>
+                        <p>Calculate simple and compound interest for various investment scenarios. Perfect for comparing different investment options and understanding growth patterns.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3>📉 Interest Rate Calculator</h3>
+                        <p>Determine the interest rate needed to achieve your financial goals. Ideal for planning investments and understanding required returns.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3>🎟️ Chit Fund Calculator</h3>
+                        <p>Evaluate chit fund schemes with detailed calculations on monthly contributions, interest rates, and maturity amounts. Helps you choose the best chit fund options.</p>
+                    </div>
+                </div>
+
+                <h2>Why Choose Our Calculators?</h2>
+                <ul>
+                    <li><strong>Accurate Calculations:</strong> Built using industry-standard financial formulas and regularly updated to ensure precision</li>
+                    <li><strong>User-Friendly Design:</strong> Intuitive interface that makes complex calculations simple and accessible</li>
+                    <li><strong>Mobile Responsive:</strong> Works seamlessly across all devices - desktop, tablet, and mobile</li>
+                    <li><strong>No Registration Required:</strong> Start calculating immediately without any sign-up process</li>
+                    <li><strong>Real-Time Results:</strong> Get instant calculations as you input your data</li>
+                    <li><strong>Comprehensive Results:</strong> Detailed breakdowns with summaries for better understanding</li>
+                    <li><strong>Tax Considerations:</strong> Where applicable, our calculators factor in tax implications for realistic projections</li>
+                    <li><strong>Multiple Scenarios:</strong> Compare different investment options and time horizons easily</li>
+                </ul>
+
+                <div class="stats-container">
+                    <div class="stat-item">
+                        <span class="stat-number">6+</span>
+                        <span class="stat-label">Financial Calculators</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-number">100%</span>
+                        <span class="stat-label">Privacy Protected</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-number">24/7</span>
+                        <span class="stat-label">Available Access</span>
+                    </div>
+                </div>
+
+                <h2>Our Commitment</h2>
+                <p>We are committed to:</p>
+                <ul>
+                    <li><strong>Accuracy:</strong> Regular updates to ensure our calculations reflect current market practices and regulations</li>
+                    <li><strong>Education:</strong> Providing not just calculations but also insights to help you understand the results</li>
+                    <li><strong>Accessibility:</strong> Keeping our tools free and accessible to everyone</li>
+                    <li><strong>Innovation:</strong> Continuously improving our calculators based on user feedback and changing financial landscapes</li>
+                    <li><strong>Transparency:</strong> Clear explanations of how our calculations work and what assumptions are made</li>
+                </ul>
+
+                <h2>Who We Serve</h2>
+                <p>Our calculators are designed for a diverse range of users:</p>
+                <ul>
+                    <li><strong>Individual Investors:</strong> Planning personal investments and retirement funds</li>
+                    <li><strong>Financial Advisors:</strong> Professional tools for client consultations and planning</li>
+                    <li><strong>Students & Educators:</strong> Learning and teaching financial concepts</li>
+                    <li><strong>Home Buyers:</strong> Calculating loan EMIs and affordability</li>
+                    <li><strong>Business Owners:</strong> Planning business investments and loan requirements</li>
+                </ul>
+
+                <div class="highlight-box">
+                    <h3>⚠️ Important Disclaimer</h3>
+                    <p>Our calculators provide estimates based on the information you provide and standard financial formulas. These results should be used for planning purposes only and do not constitute financial advice. Always consult with qualified financial advisors for personalized investment strategies.</p>
+                </div>
+
+                <div class="contact-section">
+                    <h3>Get In Touch</h3>
+                    <p>Have questions, suggestions, or feedback? We'd love to hear from you!</p>
+                    <p>Email: <a href="mailto:info@financialcalculator.com">devabolisetti1@gmail.com</a></p>
+                    <!-- <p>Support: <a href="mailto:support@financialcalculator.com">support@financialcalculator.com</a></p> -->
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

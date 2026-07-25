@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>SIP Calculator</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/css/emi_calculator.css">
+</head>
+
+<body>
+    <!-- Desktop Sidebar -->
+    <div class="visible-desktop">
+        <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    </div>
+
+    <!-- Mobile Header -->
+    <div class="visible-mobile">
+            <div th:replace="~{fragments/header :: header}"></div>
+    </div>
+    <div class="content">
+        <div class="calculator-container">
+            <h1 class="calculator-title">SIP Calculator</h1>
+            <h4 class="home-desc">Your privacy is guaranteed; no data is processed or stored.</h4>
+
+            <div class="form-group">
+                <label class="form-label" for="investmentAmount">Investment Amount (₹)</label>
+                <input type="number" id="investmentAmount" class="form-input" placeholder="Enter investment amount"
+                    oninput="validateNumberInput(this)">
+                <div id="investmentAmountError" class="error-message">Please enter a valid investment amount</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="investmentFrequency">Investment Frequency</label>
+                <select id="investmentFrequency" class="form-input" onchange="updateLabels()">
+                    <option value="monthly">Monthly (Every Month)</option>
+                    <option value="bi-monthly">Bi-Monthly (Every 2 Months)</option>
+                    <option value="quarterly">Quarterly (Every 3 Months)</option>
+                    <option value="four-monthly">Every 4 Months</option>
+                    <option value="five-monthly">Every 5 Months</option>
+                    <option value="half-yearly">Half-Yearly (Every 6 Months)</option>
+                    <option value="seven-monthly">Every 7 Months</option>
+                    <option value="eight-monthly">Every 8 Months</option>
+                    <option value="nine-monthly">Every 9 Months</option>
+                    <option value="ten-monthly">Every 10 Months</option>
+                    <option value="eleven-monthly">Every 11 Months</option>
+                    <option value="yearly">Yearly (Every 12 Months)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="annualRate">Annual Rate of Return (%)</label>
+                <input type="number" id="annualRate" class="form-input" placeholder="Enter annual rate of return"
+                    oninput="validateNumberInput(this)">
+                <div id="annualRateError" class="error-message">Please enter a valid annual rate of return</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="investmentDurationYears">Investment Duration</label>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <div style="flex: 1;">
+                        <input type="number" id="investmentDurationYears" class="form-input" placeholder="Years" min="0"
+                            oninput="validateNumberInput(this)">
+                        <div id="investmentDurationYearsError" class="error-message">Please enter valid years</div>
+                    </div>
+                    <div style="flex: 1;">
+                        <input type="number" id="investmentDurationMonths" class="form-input" placeholder="Months"
+                            min="0" max="11" oninput="validateMonthInput(this)">
+                        <div id="investmentDurationMonthsError" class="error-message">Please enter valid months (0-11)
+                        </div>
+                    </div>
+                </div>
+            </div>
+        
+        <div class="form-group">
+            <label class="form-label" for="calculationType">Calculator Type</label>
+            <select id="calculationType" class="form-input" onchange="toggleCompoundingOptions()">
+                <option value="mutual-fund">Mutual Fund SIP (NAV Based)</option>
+                <option value="traditional">Traditional SIP (Compound Interest)</option>
+            </select>
+        </div>
+
+        <div class="form-group" id="compoundingGroup" style="display: none;">
+            <label class="form-label" for="compoundingFrequency">Compounding Frequency</label>
+            <select id="compoundingFrequency" class="form-input">
+                <option value="monthly">Monthly</option>
+                <option value="quarterly">Quarterly</option>
+                <option value="half-yearly">Half-Yearly</option>
+                <option value="yearly">Yearly</option>
+            </select>
+        </div>
+
+        <button class="calculate-btn" onclick="calculateSIP()">Calculate</button>
+
+        <div id="result" class="result" style="display:none;">
+            <h3>Results:</h3>
+            <p id="totalInvestment"></p>
+            <p id="maturityAmount"></p>
+            <p id="totalReturns"></p>
+            <p id="investmentSummary"></p>
+        </div>
+    </div>
+    </div>
+
+    <script>
+        function validateNumberInput(input) {
+            const errorSpan = document.getElementById(input.id + "Error");
+            if (input.value === "" || isNaN(input.value) || Number(input.value) < 0) {
+                errorSpan.style.display = "block";
+                return false;
+            } else {
+                errorSpan.style.display = "none";
+                return true;
+            }
+        }
+
+        function validateMonthInput(input) {
+            const errorSpan = document.getElementById(input.id + "Error");
+            const value = Number(input.value);
+            if (input.value === "" || isNaN(value) || value < 0 || value > 11) {
+                errorSpan.style.display = "block";
+                return false;
+            } else {
+                errorSpan.style.display = "none";
+                return true;
+            }
+        }
+
+        function toggleCompoundingOptions() {
+            const calculationType = document.getElementById("calculationType").value;
+            const compoundingGroup = document.getElementById("compoundingGroup");
+
+            if (calculationType === "traditional") {
+                compoundingGroup.style.display = "block";
+            } else {
+                compoundingGroup.style.display = "none";
+            }
+        }
+
+        function updateLabels() {
+            const frequency = document.getElementById("investmentFrequency").value;
+            const label = document.querySelector('label[for="investmentAmount"]');
+            const placeholder = document.getElementById("investmentAmount");
+
+            const frequencyLabels = {
+                "monthly": "Monthly Investment",
+                "bi-monthly": "Bi-Monthly Investment (Every 2 Months)",
+                "quarterly": "Quarterly Investment (Every 3 Months)",
+                "four-monthly": "Investment (Every 4 Months)",
+                "five-monthly": "Investment (Every 5 Months)",
+                "half-yearly": "Half-Yearly Investment (Every 6 Months)",
+                "seven-monthly": "Investment (Every 7 Months)",
+                "eight-monthly": "Investment (Every 8 Months)",
+                "nine-monthly": "Investment (Every 9 Months)",
+                "ten-monthly": "Investment (Every 10 Months)",
+                "eleven-monthly": "Investment (Every 11 Months)",
+                "yearly": "Yearly Investment (Every 12 Months)"
+            };
+
+            const frequencyPlaceholders = {
+                "monthly": "monthly",
+                "bi-monthly": "bi-monthly",
+                "quarterly": "quarterly",
+                "four-monthly": "every 4 months",
+                "five-monthly": "every 5 months",
+                "half-yearly": "half-yearly",
+                "seven-monthly": "every 7 months",
+                "eight-monthly": "every 8 months",
+                "nine-monthly": "every 9 months",
+                "ten-monthly": "every 10 months",
+                "eleven-monthly": "every 11 months",
+                "yearly": "yearly"
+            };
+
+            label.textContent = `${frequencyLabels[frequency]} (₹)`;
+            placeholder.placeholder = `Enter ${frequencyPlaceholders[frequency]} investment amount`;
+        }
+
+        function calculateSIP() {
+            // Validate all inputs
+            console.log("Calculating SIP...");
+            const investmentAmount = parseFloat(document.getElementById("investmentAmount").value);
+            const annualRate = parseFloat(document.getElementById("annualRate").value);
+            const investmentDurationYears = parseFloat(document.getElementById("investmentDurationYears").value) || 0;
+            const investmentDurationMonths = parseFloat(document.getElementById("investmentDurationMonths").value) || 0;
+
+            // Calculate total duration in years
+            const totalDurationYears = investmentDurationYears + (investmentDurationMonths / 12);
+
+            // Validate inputs
+            if (!validateNumberInput(document.getElementById("investmentAmount")) ||
+                !validateNumberInput(document.getElementById("annualRate")) ||
+                (investmentDurationYears === 0 && investmentDurationMonths === 0)) {
+
+                if (investmentDurationYears === 0 && investmentDurationMonths === 0) {
+                    alert("Please enter a valid investment duration (years or months)");
+                }
+                return;
+            }
+
+            const investmentFrequency = document.getElementById("investmentFrequency").value;
+            const calculationType = document.getElementById("calculationType").value;
+            const compoundingFrequency = document.getElementById("compoundingFrequency").value;
+
+            // Frequency mappings (investments per year)
+            const frequencyMap = {
+                "monthly": 12,
+                "bi-monthly": 6,
+                "quarterly": 4,
+                "four-monthly": 3,
+                "five-monthly": 2.4,
+                "half-yearly": 2,
+                "seven-monthly": 12 / 7,
+                "eight-monthly": 1.5,
+                "nine-monthly": 12 / 9,
+                "ten-monthly": 1.2,
+                "eleven-monthly": 12 / 11,
+                "yearly": 1
+            };
+
+            const compoundingFrequencyMap = {
+                "monthly": 12,
+                "quarterly": 4,
+                "half-yearly": 2,
+                "yearly": 1
+            };
+
+            const investmentFreq = frequencyMap[investmentFrequency];
+
+            // Calculate total number of investments
+            const totalInvestments = Math.floor(totalDurationYears * investmentFreq);
+            const totalInvestment = investmentAmount * totalInvestments;
+
+            let maturityAmount = 0;
+
+            if (calculationType === "mutual-fund") {
+                // Mutual Fund NAV-based calculation (daily compounding approximation)
+                const monthlyRate = annualRate / 100 / 12;
+                const totalMonths = totalDurationYears * 12;
+
+                // For mutual funds, we use the standard SIP formula with monthly compounding
+                // This approximates daily NAV changes
+                if (investmentFrequency === "monthly") {
+                    // Standard monthly SIP formula
+                    maturityAmount = investmentAmount * (((Math.pow(1 + monthlyRate, totalMonths) - 1) / monthlyRate) * (1 + monthlyRate));
+                } else {
+                    // For non-monthly frequencies, calculate each investment's future value
+                    const investmentInterval = 12 / investmentFreq; // months between investments
+
+                    for (let i = 0; i < totalInvestments; i++) {
+                        const monthsRemaining = totalMonths - (i * investmentInterval);
+                        maturityAmount += investmentAmount * Math.pow(1 + monthlyRate, monthsRemaining);
+                    }
+                }
+            } else {
+                // Traditional compound interest calculation
+                const compoundingFreq = compoundingFrequencyMap[compoundingFrequency];
+                const r = annualRate / 100 / compoundingFreq;
+                const n = totalDurationYears * compoundingFreq;
+
+                // For each investment, calculate its future value
+                for (let i = 0; i < totalInvestments; i++) {
+                    const timeRemaining = n - (i * compoundingFreq / investmentFreq);
+                    maturityAmount += investmentAmount * Math.pow(1 + r, timeRemaining);
+                }
+            }
+
+            const totalReturns = maturityAmount - totalInvestment;
+
+            // Format duration display
+            let durationText = "";
+            if (investmentDurationYears > 0 && investmentDurationMonths > 0) {
+                durationText = `${investmentDurationYears} years and ${investmentDurationMonths} months`;
+            } else if (investmentDurationYears > 0) {
+                durationText = `${investmentDurationYears} years`;
+            } else {
+                durationText = `${investmentDurationMonths} months`;
+            }
+
+            // Display results
+            document.getElementById("totalInvestment").innerHTML =
+                `<span class="highlight">Total Investment:</span> ₹${totalInvestment.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+
+            document.getElementById("maturityAmount").innerHTML =
+                `<span class="highlight">Maturity Amount:</span> ₹${maturityAmount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+
+            document.getElementById("totalReturns").innerHTML =
+                `<span class="highlight">Total Returns:</span> ₹${totalReturns.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+
+            document.getElementById("investmentSummary").innerHTML =
+                `<span class="highlight">Investment Summary:</span> ₹${investmentAmount.toLocaleString('en-IN')} invested ${getFrequencyText(investmentFrequency)} for ${durationText} (${calculationType === "mutual-fund" ? "NAV-based" : "Compound Interest"})`;
+
+            document.getElementById("result").style.display = "block";
+        }
+
+        function getFrequencyText(frequency) {
+            const frequencyTexts = {
+                "monthly": "monthly",
+                "bi-monthly": "every 2 months",
+                "quarterly": "quarterly",
+                "four-monthly": "every 4 months",
+                "five-monthly": "every 5 months",
+                "half-yearly": "half-yearly",
+                "seven-monthly": "every 7 months",
+                "eight-monthly": "every 8 months",
+                "nine-monthly": "every 9 months",
+                "ten-monthly": "every 10 months",
+                "eleven-monthly": "every 11 months",
+                "yearly": "yearly"
+            };
+            return frequencyTexts[frequency];
+        }
+
+        // Initialize labels on page load
+        window.onload = function () {
+            updateLabels();
+            toggleCompoundingOptions();
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Interest Rate Calculator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="/css/interest_rate_calculator.css">
+  <style>
+        #noteLumpsum {
+        display: none;
+        }
+        .visible-desktop { display: block !important; }
+        .visible-mobile { display: none !important; }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            display: flex;
+            height: 100vh;
+            overflow: auto;
+        }
+
+        /* Purple Sidebar Styling */
+        .visible-desktop {
+            width: 250px;
+            background: #6c5ce7;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+        }
+
+        .visible-desktop .brand {
+            font-size: 1.6rem;
+            font-weight: bold;
+            text-align: center;
+            padding: 20px 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .visible-desktop a {
+            padding: 14px 20px;
+            text-decoration: none;
+            color: #ecf0f1;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            transition: background 0.2s;
+        }
+
+        .visible-desktop a:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .visible-desktop a.active {
+            background: #574b90;
+            font-weight: bold;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+           .visible-mobile { display: block !important; }
+            body {
+                    flex-direction: column;
+                    overflow: auto;
+            }
+                
+            .visible-desktop { display: none !important; }
+            .visible-mobile {
+                width: 100%;
+                height: auto;
+                position: static;
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+                padding: 15px 10px;
+                min-height: auto;
+                gap: 5px;
+            }
+            
+            .visible-mobile .brand {
+                display: none; /* hides the Calculator brand on mobile */
+            }
+            
+            .visible-mobile a {
+                flex: 1 1 0;
+                min-width: 0;
+                padding: 8px 4px;
+                text-align: center;
+                font-size: 0.75rem;
+                margin: 0;
+                border-radius: 6px;
+                white-space: normal;
+                line-height: 1.2;
+                word-break: break-word;
+            }
+
+            /*mobile header styles */
+            .mobile-header-content {
+                background: #6c5ce7;
+                color: white;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 14px 16px;
+                border-bottom: 1px solid #574b90;
+            }
+
+            .mobile-header-title {
+                font-size: 1rem;
+                font-weight: bold 900;
+                color: white;
+                text-decoration: none;
+                letter-spacing: 1 px;
+                
+            }
+
+            .mobile-header-menu {
+                font-size: 2em;
+                cursor: pointer;
+            }
+            .mobile-header-content a {
+                color: white;
+                margin: 0 10px;
+                text-decoration: none;
+                font-weight: 500;
+            }
+                .mobile-header-nav {
+                background: #6c5ce7;
+                border-radius: 0 0 10px 10px;
+                box-shadow: 0 8px 16px rgba(0,0,0,0.07);
+                text-align: center;
+                z-index: 1000;
+                position: relative;
+            }
+            .mobile-header-nav a {
+                display: block;
+                padding: 15px 20px;
+                color: #fff !important;   /* Ensures links are visible on purple bg */
+                text-decoration: none;
+                font-weight: 300;
+                border-bottom: 1px solid #574b90;
+                font-size: 1.1em;
+                background: none;
+            }
+            .mobile-header-nav a:last-child {
+                border-bottom: none;
+            }
+          }
+  </style>
+</head>
+<body>
+     <!-- Desktop Sidebar -->
+    <div class="visible-desktop">
+        <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    </div>
+
+    <!-- Mobile Header -->
+    <div class="visible-mobile">
+            <div th:replace="~{fragments/header :: header}"></div>
+    </div>
+  <div class="content">
+    <div class="calculator-container">
+      <h1 class="calculator-title">Interest Rate Calculator</h1>
+      <h4 class="home-desc">Calculate the effective interest rate from your loan details</h4>
+
+      <div class="payment-type-toggle">
+        <button class="toggle-btn active" id="emiBtn">EMI Based Loan</button>
+        <button class="toggle-btn" id="lumpsumBtn">Lumpsum Repayment</button>
+      </div>
+
+      <!-- Common Fields -->
+      <div class="form-group">
+        <label class="form-label" for="loanAmount">
+          Loan Amount (₹)
+          <span class="tooltip" data-tooltip="Principal amount sanctioned">ℹ</span>
+        </label>
+        <input type="number" id="loanAmount" class="form-input" placeholder="Enter loan amount"
+          oninput="validateNumberInput(this)">
+        <div id="loanAmountError" class="error-message">Please enter a valid loan amount</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="processingFee">
+          Processing Fee (₹)
+          <span class="optional-label">(Optional)</span>
+          <span class="tooltip" data-tooltip="One-time fee deducted from disbursement">ℹ</span>
+        </label>
+        <input type="number" id="processingFee" class="form-input" placeholder="Enter processing fee (optional)" value="0"
+          oninput="validateNumberInput(this)">
+        <div id="processingFeeError" class="error-message">Please enter valid processing fee</div>
+      </div>
+
+      <!-- EMI Section -->
+      <div id="emiSection">
+        <div class="form-group">
+          <label class="form-label" for="preEmiMode">
+            Pre-EMI Handling
+            <span class="tooltip" data-tooltip="Choose whether pre-EMI interest is separate or bundled into EMI">ℹ</span>
+          </label>
+          <select id="preEmiMode" class="form-input" style="cursor: pointer;">
+            <option value="separate">Separate (charged before EMIs)</option>
+            <option value="bundled">Bundled (already included in EMI)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="disbursedDate">
+            Disbursed Date
+            <span class="optional-label">(Optional - for pre-EMI interest)</span>
+            <span class="tooltip" data-tooltip="Date when loan amount is credited">ℹ</span>
+          </label>
+          <input type="date" id="disbursedDate" class="form-input">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="firstEmiDate">
+            First EMI Date
+            <span class="optional-label">(Optional - for pre-EMI interest)</span>
+            <span class="tooltip" data-tooltip="Date of first EMI payment">ℹ</span>
+          </label>
+          <input type="date" id="firstEmiDate" class="form-input">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="emiAmount">
+            EMI Amount (₹)
+            <span class="tooltip" data-tooltip="Monthly installment amount">ℹ</span>
+          </label>
+          <input type="number" id="emiAmount" class="form-input" placeholder="Enter EMI amount"
+            oninput="validateNumberInput(this)">
+          <div id="emiAmountError" class="error-message">Please enter a valid EMI amount</div>
+          
+          <div class="checkbox-group">
+            <input type="checkbox" id="differentLastEmi" onchange="toggleLastEmiField()">
+            <label for="differentLastEmi">Last EMI is different</label>
+          </div>
+        </div>
+
+        <div class="form-group section-hidden" id="lastEmiGroup">
+          <label class="form-label" for="lastEmiAmount">
+            Last EMI Amount (₹)
+            <span class="tooltip" data-tooltip="If your last EMI differs from regular EMIs">ℹ</span>
+          </label>
+          <input type="number" id="lastEmiAmount" class="form-input" placeholder="Enter last EMI amount"
+            oninput="validateNumberInput(this)">
+          <div id="lastEmiAmountError" class="error-message">Please enter a valid last EMI amount</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="tenure">
+            Tenure (months)
+            <span class="tooltip" data-tooltip="Total number of EMI payments">ℹ</span>
+          </label>
+          <input type="number" id="tenure" class="form-input" placeholder="Enter tenure in months"
+            oninput="validateNumberInput(this)">
+          <div id="tenureError" class="error-message">Please enter a valid tenure</div>
+        </div>
+      </div>
+
+      <!-- Lumpsum Section -->
+      <div id="lumpsumSection" class="section-hidden">
+        <div class="form-group">
+          <label class="form-label" for="repaymentAmount">
+            Total Repayment Amount (₹)
+            <span class="tooltip" data-tooltip="Principal + Interest paid at the end">ℹ</span>
+          </label>
+          <input type="number" id="repaymentAmount" class="form-input" placeholder="Enter total repayment amount"
+            oninput="validateNumberInput(this)">
+          <div id="repaymentAmountError" class="error-message">Please enter a valid repayment amount</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="loanPeriod">
+            Loan Period (months)
+            <span class="tooltip" data-tooltip="Duration after which lumpsum is repaid">ℹ</span>
+          </label>
+          <input type="number" id="loanPeriod" class="form-input" placeholder="Enter loan period in months"
+            oninput="validateNumberInput(this)">
+          <div id="loanPeriodError" class="error-message">Please enter a valid loan period</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="dayCountConvention">Day Count Convention</label>
+        <select id="dayCountConvention" class="form-input" style="cursor: pointer;">
+          <option value="365">Actual/365 (Standard)</option>
+          <option value="360">30/360 (Banking)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="rateMode">
+          Rate Type
+          <span class="tooltip" data-tooltip="IRR: Nominal rate | APR: Includes all costs">ℹ</span>
+        </label>
+        <select id="rateMode" class="form-input" style="cursor: pointer;">
+          <option value="irr">IRR (Internal Rate of Return)</option>
+          <option value="apr">APR (Annual Percentage Rate)</option>
+        </select>
+      </div>
+
+      <div class="info-box">
+        <strong id="noteLumpsum" style="display: none;">Note: IRR shows the monthly interest rate for lumpsum repayment. APR includes processing fees in the effective cost calculation.</strong> 
+        <strong id="emiNote">Note: IRR is the nominal interest rate. APR includes processing fees and pre-EMI interest, giving you the true cost of the loan.</strong>
+        <br><strong id="infoNote">Dates are optional: If you provide both disbursed and first EMI dates, pre-EMI interest will be calculated. Otherwise, it will be assumed there's no gap.</strong>
+      </div>
+
+      <button class="calculate-btn" onclick="calculateInterest()">Calculate Interest Rate</button>
+
+      <div id="result" class="result" style="display:none;"></div>
+      <div id="validationResults" class="validation-results" style="display:none;"></div>
+    </div>
+  </div>
+
+  <script>
+    let calculationType = 'emi';
+
+    function setCalculationType(type) {
+      calculationType = type;
+      
+      document.getElementById('emiBtn').classList.remove('active');
+      document.getElementById('lumpsumBtn').classList.remove('active');
+      
+      if (type === 'emi') {
+        document.getElementById('emiBtn').classList.add('active');
+        document.getElementById('emiSection').classList.remove('section-hidden');
+        document.getElementById('lumpsumSection').classList.add('section-hidden');
+        document.getElementById('emiNote').style.display = 'block';
+        document.getElementById('noteLumpsum').style.display = 'none';
+        document.getElementById('infoNote').textContent = 'Dates are optional: If you provide both disbursed and first EMI dates, pre-EMI interest will be calculated. Otherwise, it will be assumed there\'s no gap.';
+      } else {
+        document.getElementById('lumpsumBtn').classList.add('active');
+        document.getElementById('emiSection').classList.add('section-hidden');
+        document.getElementById('lumpsumSection').classList.remove('section-hidden');
+        document.getElementById('emiNote').style.display = 'none';
+        document.getElementById('noteLumpsum').style.display = 'block';
+        document.getElementById('infoNote').textContent = 'For lumpsum loans: The entire principal and interest is repaid at the end of the loan period.';
+      }
+    }
+
+    function toggleLastEmiField() {
+      const checked = document.getElementById('differentLastEmi').checked;
+      const lastEmiGroup = document.getElementById('lastEmiGroup');
+      
+      if (checked) {
+        lastEmiGroup.classList.remove('section-hidden');
+      } else {
+        lastEmiGroup.classList.add('section-hidden');
+        document.getElementById('lastEmiAmount').value = '';
+      }
+    }
+
+    function validateNumberInput(input) {
+      const errorSpan = document.getElementById(input.id + "Error");
+      if (!errorSpan) return;
+      
+      const value = parseFloat(input.value);
+
+      if (input.value === "" || isNaN(value) || value < 0) {
+        errorSpan.style.display = "block";
+        input.style.borderColor = "#dc3545";
+      } else {
+        errorSpan.style.display = "none";
+        input.style.borderColor = "#28a745";
+      }
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        document.getElementById('statementData').value = e.target.result;
+      };
+      reader.readAsText(file);
+    }
+
+    function parseStatementData(data) {
+      if (!data || !data.trim()) return [];
+      
+      // Split by newlines and commas, filter out empty values
+      const values = data.split(/[\n,]+/)
+        .map(v => v.trim())
+        .filter(v => v && !isNaN(parseFloat(v)))
+        .map(v => parseFloat(v));
+      
+      return values;
+    }
+
+    function detectRoundingPattern(emi, lastEmi, tenure) {
+      const warnings = [];
+      
+      // Check for half-EMI pattern (common with odd-month tenures)
+      if (lastEmi && Math.abs(lastEmi - emi / 2) < 1) {
+        warnings.push({
+          type: 'half-emi',
+          message: `Last EMI (₹${lastEmi.toFixed(2)}) is approximately half of regular EMI (₹${emi.toFixed(2)}). This is common when banks round EMIs.`
+        });
+      }
+      
+      // Check for small difference in last EMI
+      if (lastEmi && Math.abs(lastEmi - emi) < emi * 0.1 && lastEmi < emi) {
+        warnings.push({
+          type: 'rounding-adjustment',
+          message: `Last EMI (₹${lastEmi.toFixed(2)}) is slightly lower than regular EMI. This is likely a rounding adjustment.`
+        });
+      }
+      
+      // Check if EMI is rounded to nearest 100
+      if (emi % 100 === 0 && emi > 1000) {
+        warnings.push({
+          type: 'rounded-emi',
+          message: `EMI amount (₹${emi.toFixed(0)}) appears to be rounded to nearest ₹100. This may affect the actual interest rate.`
+        });
+      }
+      
+      return warnings;
+    }
+
+    function validateBankStatement(statementData, calculatedEmi, lastEmi, tenure) {
+      const payments = parseStatementData(statementData);
+      
+      if (payments.length === 0) return null;
+      
+      const results = {
+        totalPayments: payments.length,
+        expectedPayments: tenure,
+        match: false,
+        discrepancies: [],
+        detectedLastEmi: null,
+        avgEmi: 0
+      };
+      
+      // Calculate average EMI (excluding potential last EMI)
+      const regularPayments = payments.length > 1 ? payments.slice(0, -1) : payments;
+      results.avgEmi = regularPayments.reduce((a, b) => a + b, 0) / regularPayments.length;
+      
+      // Check if last payment is different
+      if (payments.length > 1) {
+        const potentialLastEmi = payments[payments.length - 1];
+        if (Math.abs(potentialLastEmi - results.avgEmi) > 10) {
+          results.detectedLastEmi = potentialLastEmi;
+        }
+      }
+      
+      // Validate against calculated EMI
+      const tolerance = 1; // ₹1 tolerance
+      let matchCount = 0;
+      
+      payments.forEach((payment, index) => {
+        const isLastPayment = index === payments.length - 1;
+        const expectedAmount = isLastPayment && lastEmi ? lastEmi : calculatedEmi;
+        
+        if (Math.abs(payment - expectedAmount) <= tolerance) {
+          matchCount++;
+        } else {
+          results.discrepancies.push({
+            index: index + 1,
+            expected: expectedAmount,
+            actual: payment,
+            difference: payment - expectedAmount
+          });
+        }
+      });
+      
+      results.match = matchCount === payments.length;
+      results.matchPercentage = (matchCount / payments.length) * 100;
+      
+      return results;
+    }
+
+    function calculateInterest() {
+      if (calculationType === 'emi') {
+        calculateEMIInterest();
+      } else {
+        calculateLumpsumInterest();
+      }
+    }
+
+    function calculateLumpsumInterest() {
+      const principal = parseFloat(document.getElementById("loanAmount").value);
+      const fee = parseFloat(document.getElementById("processingFee").value) || 0;
+      const repaymentAmount = parseFloat(document.getElementById("repaymentAmount").value);
+      const periodMonths = parseInt(document.getElementById("loanPeriod").value);
+      const rateMode = document.getElementById("rateMode").value;
+
+      if (isNaN(principal) || isNaN(repaymentAmount) || isNaN(periodMonths) || 
+          principal <= 0 || repaymentAmount <= 0 || periodMonths <= 0) {
+        alert("Please enter valid values in all required fields.");
+        return;
+      }
+
+      if (repaymentAmount <= principal) {
+        alert("Repayment amount must be greater than loan amount.");
+        return;
+      }
+
+      const netDisbursed = principal - fee;
+      const totalInterest = repaymentAmount - principal;
+
+      const monthlyRate = Math.pow(repaymentAmount / principal, 1 / periodMonths) - 1;
+      const annualRate = monthlyRate * 12 * 100;
+
+      if (rateMode === "irr") {
+        displayResults({
+          rateType: "IRR (Lumpsum)",
+          annualRate: annualRate,
+          totalPayment: repaymentAmount,
+          totalInterest: totalInterest,
+          principal: principal,
+          fee: fee,
+          netDisbursed: netDisbursed,
+          monthlyRate: monthlyRate * 100,
+          explanation: "IRR shows the compounded monthly interest rate for lumpsum repayment."
+        });
+        return;
+      }
+
+      const aprMonthlyRate = Math.pow(repaymentAmount / netDisbursed, 1 / periodMonths) - 1;
+      const aprAnnualRate = aprMonthlyRate * 12 * 100;
+
+      displayResults({
+        rateType: "APR (Lumpsum)",
+        annualRate: aprAnnualRate,
+        totalPayment: repaymentAmount,
+        totalInterest: totalInterest + fee,
+        principal: principal,
+        fee: fee,
+        netDisbursed: netDisbursed,
+        monthlyRate: aprMonthlyRate * 100,
+        explanation: "APR includes processing fees in the effective cost calculation."
+      });
+    }
+
+    function calculateEMIInterest() {
+      const principal = parseFloat(document.getElementById("loanAmount").value);
+      const fee = parseFloat(document.getElementById("processingFee").value) || 0;
+      const emi = parseFloat(document.getElementById("emiAmount").value);
+      const tenureMonths = parseInt(document.getElementById("tenure").value);
+      const disbursedDateField = document.getElementById("disbursedDate").value;
+      const firstEmiDateField = document.getElementById("firstEmiDate").value;
+      const rateMode = document.getElementById("rateMode").value;
+      const dayConvention = parseInt(document.getElementById("dayCountConvention").value);
+      const hasDifferentLastEmi = document.getElementById('differentLastEmi').checked;
+      const lastEmi = hasDifferentLastEmi ? parseFloat(document.getElementById("lastEmiAmount").value) : null;
+
+      let gapDays = 0;
+
+      if (isNaN(principal) || isNaN(emi) || isNaN(tenureMonths) || principal <= 0 || emi <= 0 || tenureMonths <= 0) {
+        alert("Please enter valid values in all required fields.");
+        return;
+      }
+
+      if (hasDifferentLastEmi && (isNaN(lastEmi) || lastEmi <= 0)) {
+        alert("Please enter a valid last EMI amount.");
+        return;
+      }
+
+      //input validation
+    //   if ( !hasDifferentLastEmi && principal > tenureMonths * emi ) {
+    //     alert("Please check the values: Total EMI payments seem less than or equal to the principal.");
+    //     return;
+    //   }
+    //   else if ( hasDifferentLastEmi && principal > ( (tenureMonths - 1) * emi + lastEmi ) ) {
+    //     alert("Please check the values: Total EMI payments seem less than or equal to the principal.");
+    //     return;
+    //   }
+        // INPUT VALIDATION: Check if EMI is realistic vs principal
+        if ( !hasDifferentLastEmi && principal > tenureMonths * emi ) {
+            alert("❌ Invalid EMI Amount!\n\nTotal EMI payments (₹" + 
+                (tenureMonths * emi).toLocaleString('en-IN') + 
+                ") cannot be less than the principal (₹" + 
+                principal.toLocaleString('en-IN') + ").\n\n" +
+                "Minimum EMI should be: ₹" + 
+                Math.ceil(principal / tenureMonths).toLocaleString('en-IN'));
+            return;
+        }
+        else if ( hasDifferentLastEmi && principal > ( (tenureMonths - 1) * emi + lastEmi ) ) {
+            const totalPayment = (tenureMonths - 1) * emi + lastEmi;
+            alert("❌ Invalid EMI!\n\nTotal EMI payments (₹" + 
+                totalPayment.toLocaleString('en-IN') + 
+                ") cannot be less than the principal (₹" + 
+                principal.toLocaleString('en-IN') + ").\n\n" +
+                "Please adjust regular EMI or last EMI amount.");
+            return;
+        }
+
+      
+
+      if (disbursedDateField && firstEmiDateField) {
+        const disbursedDate = new Date(disbursedDateField);
+        const firstEmiDate = new Date(firstEmiDateField);
+
+        if (firstEmiDate < disbursedDate) {
+          alert("⚠️ Invalid Dates:\nFirst EMI Date cannot be before the Disbursed Date.");
+          return;
+        }
+
+        gapDays = Math.round((firstEmiDate - disbursedDate) / (1000 * 60 * 60 * 24));
+      }
+
+      // Detect rounding patterns
+      const roundingWarnings = detectRoundingPattern(emi, lastEmi, tenureMonths);
+
+      // Calculate total EMI payment
+      const regularEmis = hasDifferentLastEmi ? tenureMonths - 1 : tenureMonths;
+      const totalEmiPayment = (emi * regularEmis) + (lastEmi || 0);
+      const netDisbursed = principal - fee;
+
+      // IRR Calculation with different last EMI support
+      function calcEmiFromRate(monthlyRate, withLastEmi = false) {
+        if (monthlyRate === 0) return principal / tenureMonths;
+        
+        if (!withLastEmi) {
+          return (principal * monthlyRate * Math.pow(1 + monthlyRate, tenureMonths)) /
+            (Math.pow(1 + monthlyRate, tenureMonths) - 1);
+        }
+        
+        // With different last EMI: solve for rate where PV of cashflows = principal
+        let pv = 0;
+        for (let i = 1; i < tenureMonths; i++) {
+          pv += emi / Math.pow(1 + monthlyRate, i);
+        }
+        pv += lastEmi / Math.pow(1 + monthlyRate, tenureMonths);
+        return pv;
+      }
+
+      let low = 0, high = 1, mid = 0;
+      for (let i = 0; i < 300; i++) {
+        mid = (low + high) / 2;
+        let testValue;
+        
+        if (!hasDifferentLastEmi) {
+          testValue = calcEmiFromRate(mid);
+          if (Math.abs(testValue - emi) < 0.01) break;
+          if (testValue > emi) { high = mid; } else { low = mid; }
+        } else {
+          testValue = calcEmiFromRate(mid, true);
+          if (Math.abs(testValue - principal) < 0.01) break;
+          if (testValue < principal) { high = mid; } else { low = mid; }
+        }
+      }
+
+      let monthlyRate = mid;
+      let annualRate = monthlyRate * 12 * 100;
+      const dailyRate = annualRate / dayConvention / 100;
+
+      const preEmiInterest = gapDays > 0 ? principal * dailyRate * gapDays : 0;
+      const totalPayment = totalEmiPayment + preEmiInterest;
+      const totalInterest = totalPayment - principal;
+
+      // Bank statement validation
+    //   const statementData = document.getElementById('statementData').value;
+    //   let validationResults = null;
+    //   if (statementData.trim()) {
+    //     validationResults = validateBankStatement(statementData, emi, lastEmi, tenureMonths);
+    //   }
+
+      if (rateMode === "irr") {
+        displayResults({
+          rateType: "IRR (Nominal)",
+          annualRate: annualRate,
+          totalPayment: totalPayment,
+          totalInterest: totalInterest,
+          principal: principal,
+          fee: fee,
+          netDisbursed: netDisbursed,
+          gapDays: gapDays,
+          preEmiInterest: preEmiInterest,
+          monthlyRate: monthlyRate * 100,
+          emi: emi,
+          lastEmi: lastEmi,
+          tenure: tenureMonths,
+          roundingWarnings: roundingWarnings,
+        //   validationResults: validationResults,
+          explanation: "IRR is the nominal interest rate on reducing balance, excluding upfront costs."
+        });
+        return;
+      }
+
+      // APR Calculation
+      const preEmiMode = document.getElementById("preEmiMode").value;
+      let cashflows = [];
+      let aprTotalPayment = 0;
+      let aprTotalInterest = 0;
+
+      if (preEmiMode === "separate") {
+        aprTotalPayment = totalEmiPayment + preEmiInterest;
+        aprTotalInterest = aprTotalPayment - principal;
+        cashflows = [{ t: 0, amount: netDisbursed - preEmiInterest }];
+        for (let i = 1; i < tenureMonths; i++) {
+          cashflows.push({ t: i, amount: -emi });
+        }
+        cashflows.push({ t: tenureMonths, amount: -(lastEmi || emi) });
+      } else {
+        aprTotalPayment = totalEmiPayment;
+        aprTotalInterest = aprTotalPayment - principal;
+        cashflows = [{ t: 0, amount: netDisbursed }];
+        const shiftMonths = gapDays > 0 ? gapDays / 30 : 0;
+        for (let i = 1; i < tenureMonths; i++) {
+          cashflows.push({ t: i + shiftMonths, amount: -emi });
+        }
+        cashflows.push({ t: tenureMonths + shiftMonths, amount: -(lastEmi || emi) });
+      }
+
+      function calculateIRR(flows, guess = 0.01) {
+        let rate = guess;
+        for (let iteration = 0; iteration < 300; iteration++) {
+          let npv = 0, dnpv = 0;
+          for (let f of flows) {
+            const factor = Math.pow(1 + rate, f.t);
+            npv += f.amount / factor;
+            dnpv -= f.t * f.amount / Math.pow(1 + rate, f.t + 1);
+          }
+          const newRate = rate - npv / dnpv;
+          if (Math.abs(newRate - rate) < 1e-9) break;
+          rate = newRate;
+        }
+        return rate;
+      }
+
+      const aprMonthlyRate = calculateIRR(cashflows);
+      const aprAnnualRate = aprMonthlyRate * 12 * 100;
+
+      displayResults({
+        rateType: "APR (Effective)",
+        annualRate: aprAnnualRate,
+        totalPayment: aprTotalPayment,
+        totalInterest: aprTotalInterest + fee,
+        principal: principal,
+        fee: fee,
+        netDisbursed: netDisbursed,
+        gapDays: gapDays,
+        preEmiInterest: preEmiInterest,
+        preEmiMode: preEmiMode,
+        monthlyRate: aprMonthlyRate * 100,
+        emi: emi,
+        lastEmi: lastEmi,
+        tenure: tenureMonths,
+        roundingWarnings: roundingWarnings,
+        // validationResults: validationResults,
+        explanation: preEmiMode === "separate"
+          ? "APR includes all costs: processing fee, pre-EMI interest, and EMI payments."
+          : "APR includes all costs: processing fee and EMI payments (pre-EMI is already bundled)."
+      });
+    }
+
+    function displayResults(data) {
+      const formatCurrency = (amount) => {
+        return new Intl.NumberFormat('en-IN', {
+          style: 'currency',
+          currency: 'INR',
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        }).format(amount);
+      };
+
+      let html = `
+        <div style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 12px; margin-bottom: 15px; border-radius: 6px;">
+          <strong>${data.rateType}:</strong> <span style="font-size: 1.4rem; color: #856404;">${data.annualRate.toFixed(2)}%</span> per annum
+        </div>
+      `;
+
+      // Display rounding warnings
+      if (data.roundingWarnings && data.roundingWarnings.length > 0) {
+        html += '<div class="warning-box">';
+        html += '<strong>⚠️ Auto-detected patterns:</strong><br>';
+        data.roundingWarnings.forEach(warning => {
+          html += `• ${warning.message}<br>`;
+        });
+        html += '</div>';
+      }
+
+      html += `
+        <table class="breakdown-table">
+          <tr>
+            <td>Principal Amount:</td>
+            <td>${formatCurrency(data.principal)}</td>
+          </tr>
+          ${data.fee > 0 ? `
+          <tr>
+            <td>Processing Fee:</td>
+            <td>${formatCurrency(data.fee)}</td>
+          </tr>
+          <tr>
+            <td>Net Disbursed:</td>
+            <td>${formatCurrency(data.netDisbursed)}</td>
+          </tr>
+          ` : ''}
+          ${data.emi ? `
+          <tr>
+            <td>Regular EMI:</td>
+            <td>${formatCurrency(data.emi)}</td>
+          </tr>
+          ` : ''}
+          ${data.lastEmi ? `
+          <tr>
+            <td>Last EMI:</td>
+            <td>${formatCurrency(data.lastEmi)}</td>
+          </tr>
+          ` : ''}
+          ${data.gapDays > 0 && data.preEmiInterest > 0 && data.preEmiMode === "separate" ? `
+          <tr>
+           <td>Pre-EMI Interest (${data.gapDays} days):</td>
+           <td>${formatCurrency(data.preEmiInterest)}</td>
+          </tr>
+          ` : ''}
+          <tr>
+            <td>Total Interest:</td>
+            <td>${formatCurrency(data.totalInterest)}</td>
+          </tr>
+          <tr style="border-top: 2px solid #28a745;">
+            <td><strong>Total Repayment:</strong></td>
+            <td><strong>${formatCurrency(data.totalPayment + data.fee)}</strong></td>
+          </tr>
+          <tr>
+            <td>Monthly Rate:</td>
+            <td>${data.monthlyRate.toFixed(4)}%</td>
+          </tr>
+        </table>
+        
+        <div style="margin-top: 15px; padding: 12px; background: #e8f5e8; border-radius: 6px; font-size: 0.9rem; color: #155724;">
+          <strong>ℹ️ </strong>${data.explanation}
+        </div>
+      `;
+
+      document.getElementById("result").innerHTML = html;
+      document.getElementById("result").style.display = "block";
+
+      // Display validation results
+    //   if (data.validationResults) {
+    //     displayValidationResults(data.validationResults, data.emi, data.lastEmi);
+    //   } else {
+    //     document.getElementById("validationResults").style.display = "none";
+    //   }
+    }
+
+    function displayValidationResults(results, calculatedEmi, calculatedLastEmi) {
+      const formatCurrency = (amount) => {
+        return new Intl.NumberFormat('en-IN', {
+          style: 'currency',
+          currency: 'INR',
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        }).format(amount);
+      };
+
+      let html = '<h3 style="color: #2d3748; margin-bottom: 15px;">📊 Bank Statement Validation</h3>';
+
+      if (results.match) {
+        html += `
+          <div class="success-box">
+            <strong>✓ Perfect Match!</strong><br>
+            All ${results.totalPayments} payments match your calculated EMI amounts.
+          </div>
+        `;
+      } else {
+        html += `
+          <div class="warning-box">
+            <strong>⚠️ Partial Match</strong><br>
+            ${results.matchPercentage.toFixed(1)}% of payments match (${Math.round(results.matchPercentage * results.totalPayments / 100)} out of ${results.totalPayments})
+          </div>
+        `;
+      }
+
+      html += `
+        <table class="breakdown-table" style="margin-top: 15px;">
+          <tr>
+            <td>Total Payments Found:</td>
+            <td>${results.totalPayments}</td>
+          </tr>
+          <tr>
+            <td>Expected Tenure:</td>
+            <td>${results.expectedPayments} months</td>
+          </tr>
+          <tr>
+            <td>Average EMI (from statement):</td>
+            <td>${formatCurrency(results.avgEmi)}</td>
+          </tr>
+          <tr>
+            <td>Calculated EMI:</td>
+            <td>${formatCurrency(calculatedEmi)}</td>
+          </tr>
+      `;
+
+      if (results.detectedLastEmi) {
+        html += `
+          <tr style="background: #fff3cd;">
+            <td><strong>Detected Different Last EMI:</strong></td>
+            <td><strong>${formatCurrency(results.detectedLastEmi)}</strong></td>
+          </tr>
+        `;
+        
+        if (!calculatedLastEmi) {
+          html += `
+            <tr>
+              <td colspan="2" style="color: #856404; font-size: 0.9rem; padding-top: 10px;">
+                💡 Tip: Check the "Last EMI is different" option and enter ${formatCurrency(results.detectedLastEmi)} for more accurate calculation.
+              </td>
+            </tr>
+          `;
+        }
+      }
+
+      html += '</table>';
+
+      if (results.discrepancies.length > 0 && results.discrepancies.length <= 5) {
+        html += '<div style="margin-top: 15px;"><strong>Discrepancies Found:</strong><ul style="margin-left: 20px; margin-top: 10px;">';
+        results.discrepancies.forEach(disc => {
+          html += `
+            <li style="margin: 5px 0; color: #721c24;">
+              Payment #${disc.index}: Expected ${formatCurrency(disc.expected)}, 
+              Found ${formatCurrency(disc.actual)} 
+              (${disc.difference > 0 ? '+' : ''}${formatCurrency(disc.difference)})
+            </li>
+          `;
+        });
+        html += '</ul></div>';
+      } else if (results.discrepancies.length > 5) {
+        html += `
+          <div style="margin-top: 15px; color: #721c24;">
+            <strong>${results.discrepancies.length} discrepancies found.</strong> 
+            Your statement may contain incorrect data or the calculator inputs need adjustment.
+          </div>
+        `;
+      }
+
+      document.getElementById("validationResults").innerHTML = html;
+      document.getElementById("validationResults").style.display = "block";
+    }
+
+    // Event listeners
+    document.addEventListener('DOMContentLoaded', function() {
+      document.getElementById('emiBtn').addEventListener('click', () => setCalculationType('emi'));
+      document.getElementById('lumpsumBtn').addEventListener('click', () => setCalculationType('lumpsum'));
+
+      document.getElementById("disbursedDate").addEventListener("change", function () {
+        const disbursed = this.value;
+        if (disbursed) {
+          document.getElementById("firstEmiDate").setAttribute("min", disbursed);
+        } else {
+          document.getElementById("firstEmiDate").removeAttribute("min");
+        }
+      });
+
+      document.getElementById("firstEmiDate").addEventListener("change", function () {
+        const emiDate = this.value;
+        if (emiDate) {
+          document.getElementById("disbursedDate").setAttribute("max", emiDate);
+        } else {
+          document.getElementById("disbursedDate").removeAttribute("max");
+        }
+      });
+    });
+  </script>
+</body>
+</html>
