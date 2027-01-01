@@ -1,63 +1,127 @@
-name: Publish Docker image to Docker Hub
+name: Test and deploy calculator to Render
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      branch:
-        description: 'GitHub branch to build from'
-        required: true
-        default: 'main'
-      # tag:
-      #   description: 'Docker image tag to publish'
-      #   required: true
-      #   default: 'latest'
+
+permissions:
+  contents: read
+
+# Keep overlapping pushes in order, including while Render is starting up.
+concurrency:
+  group: calculator-production
+  queue: max
+
+env:
+  RELEASE: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+  SITE: https://financial-calculator-xcbo.onrender.com
 
 jobs:
-  build-and-push:
-    name: Build and publish Docker image
-    runs-on: ubuntu-latest
-
+  test:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.branch }}
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Cache Maven local repository
-        uses: actions/cache@v4
+          cache: maven
+      - uses: actions/setup-python@v5
         with:
-          path: ~/.m2/repository
-          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
-          restore-keys: |
-            ${{ runner.os }}-maven-
+          python-version: '3.12'
 
-      - name: Build Spring Boot jar
+      - name: Run calculator tests and build styles
         run: |
-          chmod +x ./mvnw
-          ./mvnw -B clean package -DskipTests
+          npm ci
+          npm test
+          npm run build
+
+      - name: Test and package Spring Boot
+        run: |
+          echo "$RELEASE" > src/main/resources/static/release.txt
+          bash ./mvnw -B -ntp clean verify
+
+      - name: Test the packaged app on desktop and mobile
+        env:
+          BASE_URL: http://127.0.0.1:18328
+        run: |
+          python -m pip install playwright==1.66.0
+          python -m playwright install --with-deps chromium
+          java -jar target/Calculator-0.0.1-SNAPSHOT.jar --server.port=18328 --server.address=127.0.0.1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl -fsS --retry 20 --retry-connrefused --retry-delay 2 "$BASE_URL/release.txt" | grep -Fx "$RELEASE"
+          python tests/ui.py
+
+      - name: Save the tested JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: tested-jar
+          path: target/Calculator-0.0.1-SNAPSHOT.jar
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: tested-jar
+          path: target
+      - name: Read the release ID from the tested JAR
+        run: |
+          release=$(unzip -p target/Calculator-0.0.1-SNAPSHOT.jar BOOT-INF/classes/static/release.txt)
+          [[ "$release" == "$GITHUB_SHA-"* ]]
+          echo "RELEASE=$release" >> "$GITHUB_ENV"
 
       - name: Log in to Docker Hub
         uses: docker/login-action@v4
         with:
-          registry: docker.io
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Set Docker image timestamp tag
-        run: echo "IMAGE_TAG=$(date -u +'%Y.%m.%d.%H.%M.%S')" >> $GITHUB_ENV
-
-      - name: Build and push Docker image
+      - name: Publish the tested build
         uses: docker/build-push-action@v5
         with:
           context: .
-          file: Dockerfile
           push: true
           tags: |
-            YOUR_DOCKERHUB_USERNAME/calculator:latest
-            YOUR_DOCKERHUB_USERNAME/calculator:${{ env.IMAGE_TAG }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/calculator:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/calculator:${{ env.RELEASE }}
+
+      - name: Deploy the specific release to Render
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          IMAGE: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/calculator
+        run: |
+          test -n "$HOOK"
+          curl --fail --silent --max-time 60 --request POST --output /dev/null \
+            --url-query "imgURL=$IMAGE:$RELEASE" "$HOOK"
+
+      - name: Verify the public site serves this release
+        run: |
+          for attempt in {1..60}; do
+            if [[ "$(curl -fs --max-time 10 "$SITE/release.txt?check=$RELEASE-$attempt")" == "$RELEASE" ]]; then
+              curl -fsS --max-time 30 "$SITE/emi_calculator" | grep -Fq 'data-calculator="emi"'
+              echo "Verified $RELEASE at $SITE"
+              exit 0
+            fi
+            sleep 8
+          done
+          echo "::error::Render did not serve the tested release in time."
+          exit 1

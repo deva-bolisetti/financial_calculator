@@ -29,3 +29,11 @@ All six calculators update in the browser. Slider bounds are shortcuts. Enter an
 - The FD tax rate is an estimate on interest only. The optional TDS rate applies to the same interest and shows a credit against the estimated tax. Withholding does not reduce the balance a second time. This model does not determine eligibility, statutory thresholds or the timing of an actual refund.
 - SIP step-ups apply on each anniversary before the next scheduled contribution. A percentage increase compounds each year, while a fixed increase adds the same rupee amount per payment each year. No additional contributions are created.
 - Inflation is an effective annual assumption. Value today discounts maturity by the full term. Real gain subtracts the present value of each actual contribution, discounted from its own payment date. Real annual return divides the annual growth factor by the inflation factor and subtracts one. Deposit figures use after-tax maturity.
+
+## Production deployment
+
+Pushing to `main` starts [Test and deploy calculator to Render](.github/workflows/dockerhub-publish.yml). You can also run the workflow manually on `main`. Production runs queue so they do not publish concurrently.
+
+The test job rebuilds the stylesheet and runs the calculator, Spring Boot and Chromium desktop and mobile tests. If a check fails, the deploy job is skipped. The deploy job packages the tested JAR, pushes both a versioned image and `latest` to Docker Hub and requests that specific version from Render. It checks the public release ID and EMI page before reporting success.
+
+The repository uses three GitHub Actions secrets, `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` and `RENDER_DEPLOY_HOOK_URL`. Keep the [Render deploy hook](https://render.com/docs/deploy-hooks) private. If you rotate it, update the GitHub secret. To retry after a failure, run the workflow on the current `main` branch. Check the Actions logs and Render deployment status before retrying a timeout.
