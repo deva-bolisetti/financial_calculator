@@ -34,3 +34,5 @@ build/
 
 debug.log
 resources - Shortcut.lnk
+
+node_modules/

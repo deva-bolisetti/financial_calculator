@@ -1,0 +1,82 @@
+<th:block xmlns:th="http://www.thymeleaf.org">
+  <th:block th:fragment="calculator(title, description, fields)"
+            th:replace="~{fragments/suite :: page(${title}, ~{::section})}">
+    <section>
+      <p class="intro" th:text="${description}"></p>
+      <div class="workspace">
+        <div class="card summary" role="status" aria-atomic="true">
+          <span id="metric"></span>
+          <strong id="answer">—</strong>
+          <span id="caption"></span>
+        </div>
+        <th:block th:replace="${fields}"/>
+        <div id="breakdown" class="card panel" hidden>
+          <h2 id="resultTitle"></h2>
+          <div class="split">
+            <div class="chart" aria-hidden="true"><strong></strong><small></small></div>
+            <dl id="parts"></dl>
+          </div>
+          <dl id="extra"></dl>
+          <dl id="total"></dl>
+          <p id="note"></p>
+        </div>
+      </div>
+      <details class="panel ledger" id="schedule" hidden>
+        <summary id="scheduleTitle"></summary>
+        <div class="pager">
+          <button id="previousPage" type="button" class="btn btn-sm btn-outline" aria-label="Previous periods">←</button>
+          <label class="sr-only" for="periodPage">Schedule period</label>
+          <select class="select" id="periodPage"></select>
+          <button id="nextPage" type="button" class="btn btn-sm btn-outline" aria-label="Next periods">→</button>
+        </div>
+        <table id="ledgerTable" aria-labelledby="scheduleTitle">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+        <p class="method-help" id="scheduleNote"></p>
+      </details>
+      <noscript>Please enable JavaScript to calculate results.</noscript>
+      <script type="module" th:src="@{/js/calculator.js}"></script>
+    </section>
+  </th:block>
+
+  <div th:fragment="heading(text)" class="panel-head">
+    <h2 th:text="${text}"></h2>
+    <button class="btn btn-ghost btn-sm" type="reset">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg>Reset
+    </button>
+    <p id="issue" role="alert" hidden></p>
+  </div>
+  <div th:fragment="number(id, label, value, unit, min, max, step)" class="control">
+    <div class="entry">
+      <label th:for="${id}" th:text="${label}"></label>
+      <div class="input">
+        <span th:if="${unit == '₹'}">₹</span>
+        <input required th:id="${id}" th:name="${id}" th:value="${value}"
+               th:type="${unit == '₹' ? 'text' : 'number'}"
+               th:inputmode="${step == 1 ? 'numeric' : 'decimal'}"
+               th:min="${min}" th:step="${step}" th:attr="data-min=${min}" autocomplete="off">
+        <span th:unless="${unit == '₹'}" th:text="${unit}"></span>
+      </div>
+    </div>
+    <th:block th:if="${max != null}">
+      <input type="range" class="range range-primary" th:attr="aria-label=|${label} slider|"
+             th:min="${unit == '₹' ? 0 : min}" th:max="${max}" th:step="${step == 1 ? 1 : (unit == '₹' ? 100 : 0.05)}" th:value="${value}">
+      <div class="limits" aria-hidden="true"><span></span><span></span></div>
+    </th:block>
+  </div>
+  <div th:fragment="inflation" class="advanced">
+    <label class="check">
+      <input type="checkbox" class="checkbox checkbox-primary" name="includeInflation" id="includeInflation"
+             aria-controls="inflationFields">Adjust for inflation
+    </label>
+    <div id="inflationFields" data-when="includeInflation=true" hidden>
+      <div th:replace="~{fragments/calculator :: number('inflationRate', 'Annual inflation', 5, '%', 0, 15, 'any')}"></div>
+      <p class="method-help">Compare maturity and gain in today’s rupees. The annual inflation rate is an editable assumption.</p>
+    </div>
+  </div>
+  <div th:fragment="duration" class="pair">
+    <label>Years<input class="input" name="years" id="years" type="number" min="0" value="5" inputmode="numeric"></label>
+    <label>Months<input class="input" name="months" id="months" type="number" min="0" max="11" value="0" inputmode="numeric"></label>
+  </div>
+</th:block>

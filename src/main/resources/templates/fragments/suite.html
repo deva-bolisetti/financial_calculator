@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, content)">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="|${title} · Calculator Suite|"></title>
+  <script th:src="@{/js/theme.js}"></script>
+  <link rel="stylesheet" th:href="@{/css/suite.css}">
+</head>
+<body>
+<header>
+  <div class="navbar wrap">
+    <a class="brand" th:href="@{/}">
+      <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="var(--color-primary)"/>
+        <path d="M9 25v-5m8 5V15m8 10V9" stroke="var(--color-primary-content)" stroke-width="4" stroke-linecap="round"/>
+      </svg>Calculator Suite
+    </a>
+    <nav id="links" aria-label="Main">
+      <ul class="menu">
+        <li><a th:href="@{/}">Home</a></li>
+        <li><a th:href="@{/emi_calculator}">EMI</a></li>
+        <li><a th:href="@{/interest_calculator}">Interest</a></li>
+        <li><a th:href="@{/interest_rate_calculator}">Interest rate</a></li>
+        <li><a th:href="@{/chit_fund_calculator}">Chit fund</a></li>
+        <li><a th:href="@{/fd_calculator}">FD</a></li>
+        <li><a th:href="@{/sip_calculator}">SIP</a></li>
+        <li><a th:href="@{/contact}">Contact</a></li>
+      </ul>
+    </nav>
+    <button id="theme" class="btn btn-circle btn-ghost" aria-label="Switch theme">
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+    </button>
+    <button class="btn btn-ghost btn-circle" id="menuButton" aria-controls="links" aria-expanded="false" aria-label="Navigation">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20M2 12h20M2 19h20"/></svg>
+    </button>
+  </div>
+</header>
+<main class="wrap">
+  <h1 th:text="${title}"></h1>
+  <th:block th:replace="${content}"/>
+</main>
+</body>
+</html>

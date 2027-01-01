@@ -1,346 +1,54 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Interest Calculator</title>
-    <link rel="stylesheet" href="/css/emi_calculator.css">
-    <style>
-        .period-container {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 15px;
-            margin-top: 10px;
-        }
-        
-        .period-field {
-            display: flex;
-            flex-direction: column;
-        }
-        
-        .period-field label {
-            font-size: 0.9rem;
-            color: #555;
-            margin-bottom: 5px;
-            font-weight: 500;
-        }
-        
-        .period-field input {
-            padding: 12px 15px;
-            border: 2px solid #e1e5e9;
-            border-radius: 8px;
-            font-size: 1rem;
-            transition: all 0.3s ease;
-            background: #fafbfc;
-        }
-        
-        .period-field input:focus {
-            outline: none;
-            border-color: #6c5ce7;
-            background: white;
-            box-shadow: 0 3px 10px rgba(108,92,231,0.15);
-        }
-        
-        @media (max-width: 768px) {
-            .period-container {
-                grid-template-columns: repeat(2, 1fr);
-                gap: 10px;
-            }
-            
-            .period-field label {
-                font-size: 0.85rem;
-            }
-            
-            .period-field input {
-                padding: 10px 12px;
-                font-size: 0.95rem;
-            }
-        }
-    </style>
-</head>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/calculator :: calculator('Interest calculator', 'Compare simple and compound interest over a duration or between two dates.', ~{::form})}">
 <body>
-    <!-- Desktop Sidebar -->
-    <div class="visible-desktop">
-        <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+  <form class="card panel" data-calculator="interest" novalidate>
+    <div th:replace="~{fragments/calculator :: heading('Interest details')}"></div>
+    <label>Interest type
+      <select class="select" name="interestType" id="interestType">
+        <option value="simple">Simple interest</option>
+        <option value="compound">Compound interest</option>
+      </select>
+    </label>
+    <div th:replace="~{fragments/calculator :: number('principal', 'Principal amount', 100000, '₹', 0.01, 1000000, 'any')}"></div>
+    <div th:replace="~{fragments/calculator :: number('annualRate', 'Nominal annual rate', 12, '%', 0, 30, 'any')}"></div>
+    <div th:replace="~{fragments/calculator :: number('monthlyRate', 'Monthly rate', 1, '%', 0, null, 'any')}"></div>
+    <p class="method-help">Monthly rate is the nominal annual rate divided by 12.</p>
+    <div data-when="interestType=compound">
+      <label>Compounding frequency
+        <select class="select" name="compoundingFrequency" id="compoundingFrequency">
+          <option value="12">Monthly</option>
+          <option value="4">Quarterly</option>
+          <option value="2">Half-yearly</option>
+          <option value="1">Yearly</option>
+          <option value="52">Weekly</option>
+          <option value="365">Daily</option>
+        </select>
+      </label>
     </div>
-
-    <!-- Mobile Header -->
-    <div class="visible-mobile">
-            <div th:replace="~{fragments/header :: header}"></div>
+    <label>Time period
+      <select class="select" name="periodType" id="periodType">
+        <option value="duration">Duration</option>
+        <option value="dates">Date range</option>
+      </select>
+    </label>
+    <div data-when="periodType=duration">
+      <div th:replace="~{fragments/calculator :: duration}"></div>
+      <div class="pair">
+        <label>Weeks<input class="input" type="number" name="weeks" min="0" inputmode="numeric" value="0"></label>
+        <label>Days<input class="input" type="number" name="days" min="0" max="6" inputmode="numeric" value="0"></label>
+      </div>
     </div>
-    
-    <!-- Main Content -->
-    <div class="content">
-        <div class="calculator-container">
-            <h1 class="calculator-title">Interest Calculator</h1>
-            
-            <!-- Interest Type Selection -->
-            <div class="form-group">
-                <label class="form-label">Simple/Compound Interest</label>
-                <div style="display: flex; gap: 30px; margin-top: 10px;">
-                    <label style="display: flex; align-items: center; cursor: pointer;">
-                        <input type="radio" name="interestType" value="simple" checked style="width: 20px; height: 20px; margin-right: 8px; cursor: pointer;">
-                        <span style="font-size: 1rem; color: #555;">Simple Interest</span>
-                    </label>
-                    <label style="display: flex; align-items: center; cursor: pointer;">
-                        <input type="radio" name="interestType" value="compound" style="width: 20px; height: 20px; margin-right: 8px; cursor: pointer;">
-                        <span style="font-size: 1rem; color: #555;">Compound Interest</span>
-                    </label>
-                </div>
-            </div>
-            
-            <div class="form-group">
-                <label class="form-label" for="principal">Principal Amount (₹)</label>
-                <input type="text" id="principal" class="form-input" placeholder="Enter principal amount" oninput="validateNumberInput(this); formatNumberInput(this);">
-                <div id="principalError" class="error-message">Please enter a valid principal amount</div>
-            </div>
-            
-            <div class="form-group" style="display: flex; align-items: flex-end; gap: 15px;">
-                <div style="flex: 1;">
-                    <label class="form-label" for="annualRate">Annual Rate (%)</label>
-                    <input type="number" id="annualRate" class="form-input" placeholder="Enter annual rate" step="0.01" oninput="syncRates('annual')">
-                    <div id="annualRateError" class="error-message">Please enter a valid interest rate</div>
-                </div>
-                <div style="flex: 1;">
-                    <label class="form-label" for="monthlyRate">Monthly Rate (%)</label>
-                    <input type="number" id="monthlyRate" class="form-input" placeholder="Enter monthly rate" step="0.01" oninput="syncRates('monthly')">
-                    <div id="monthlyRateError" class="error-message">Please enter a valid monthly rate</div>
-                </div>
-            </div>
-            <script>
-                function syncRates(changed) {
-                    let annualInput = document.getElementById('annualRate');
-                    let monthlyInput = document.getElementById('monthlyRate');
-                    let annualVal = parseFloat(annualInput.value);
-                    let monthlyVal = parseFloat(monthlyInput.value);
-
-                    if (changed === 'annual' && !isNaN(annualVal)) {
-                        monthlyInput.value = (annualVal / 12).toFixed(4);
-                        validateNumberInput(annualInput);
-                        validateNumberInput(monthlyInput);
-                    } else if (changed === 'monthly' && !isNaN(monthlyVal)) {
-                        annualInput.value = (monthlyVal * 12).toFixed(4);
-                        validateNumberInput(monthlyInput);
-                        validateNumberInput(annualInput);
-                    }
-                }
-            </script>
-            
-            <div class="form-group" id="compoundingFrequencyGroup" style="display: none;">
-                <label class="form-label" for="compoundingFrequency">Compounding Frequency</label>
-                <select id="compoundingFrequency" class="form-input" style="cursor: pointer;">
-                    <option value="1">Annually</option>
-                    <option value="2">Semi-Annually</option>
-                    <option value="4">Quarterly</option>
-                    <option value="12" selected>Monthly</option>
-                    <option value="52">Weekly</option>
-                    <option value="365">Daily</option>
-                </select>
-            </div>
-            
-            <div class="form-group">
-                <label class="form-label">Period</label>
-                <div style="display: flex; gap: 30px; margin-top: 10px; margin-bottom: 15px;">
-                    <label style="display: flex; align-items: center; cursor: pointer;">
-                        <input type="radio" name="periodType" value="duration" checked style="width: 20px; height: 20px; margin-right: 8px; cursor: pointer;">
-                        <span style="font-size: 1rem; color: #555;">Enter Duration</span>
-                    </label>
-                    <label style="display: flex; align-items: center; cursor: pointer;">
-                        <input type="radio" name="periodType" value="dates" style="width: 20px; height: 20px; margin-right: 8px; cursor: pointer;">
-                        <span style="font-size: 1rem; color: #555;">Choose Dates</span>
-                    </label>
-                </div>
-
-                <div id="durationFields" class="period-container">
-                    <div class="period-field">
-                        <label for="years">Years</label>
-                        <input type="number" id="years" value="0" min="0">
-                    </div>
-                    <div class="period-field">
-                        <label for="months">Months</label>
-                        <input type="number" id="months" value="0" min="0" max="11">
-                    </div>
-                    <div class="period-field">
-                        <label for="weeks">Weeks</label>
-                        <input type="number" id="weeks" value="0" min="0">
-                    </div>
-                    <div class="period-field">
-                        <label for="days">Days</label>
-                        <input type="number" id="days" value="0" min="0" max="6">
-                    </div>
-                </div>
-
-                <div id="dateFields" class="period-container" style="display: none;">
-                    <div class="period-field">
-                        <label for="startDate">Start Date</label>
-                        <input type="date" id="startDate">
-                    </div>
-                    <div class="period-field">
-                        <label for="endDate">End Date</label>
-                        <input type="date" id="endDate">
-                    </div>
-                </div>
-                <div id="dateRangeError" class="error-message">End date must be after start date</div>
-            </div>
-            
-            <button class="calculate-btn" onclick="calculateInterest()">Calculate</button>
-            
-            <div id="result" class="result">
-                <div class="result-item">
-                    <span class="result-label">Principal Amount:</span>
-                    <span class="result-value" id="principalValue">₹0</span>
-                </div>
-                <div class="result-item">
-                    <span class="result-label">Interest Earned:</span>
-                    <span class="result-value" id="interestEarned">₹0</span>
-                </div>
-                <div class="result-item">
-                    <span class="result-label">Total Amount:</span>
-                    <span class="result-value" id="totalAmount">₹0</span>
-                </div>
-            </div>
-        </div>
+    <div data-when="periodType=dates">
+      <label>Start date<input class="input" type="date" name="startDate" id="startDate"></label>
+      <label>End date<input class="input" type="date" name="endDate" id="endDate"></label>
+      <label>Day count
+        <select class="select" name="dayCountConvention" id="dayCountConvention">
+          <option value="365">Actual / 365</option>
+          <option value="360">Actual / 360</option>
+        </select>
+      </label>
     </div>
-
-    <script>
-        // Show/hide compounding frequency based on interest type
-        document.querySelectorAll('input[name="interestType"]').forEach(radio => {
-            radio.addEventListener('change', function() {
-                const compoundingGroup = document.getElementById('compoundingFrequencyGroup');
-                if (this.value === 'compound') {
-                    compoundingGroup.style.display = 'block';
-                } else {
-                    compoundingGroup.style.display = 'none';
-                }
-            });
-        });
-
-        // Show/hide duration fields vs date-picker fields based on periodType
-        document.querySelectorAll('input[name="periodType"]').forEach(radio => {
-            radio.addEventListener('change', function() {
-                const durationFields = document.getElementById('durationFields');
-                const dateFields = document.getElementById('dateFields');
-                const dateRangeError = document.getElementById('dateRangeError');
-                if (this.value === 'dates') {
-                    durationFields.style.display = 'none';
-                    dateFields.style.display = 'grid';
-                } else {
-                    durationFields.style.display = 'grid';
-                    dateFields.style.display = 'none';
-                    dateRangeError.style.display = 'none';
-                }
-            });
-        });
-        
-       function validateNumberInput(input) {
-            const errorSpan = document.getElementById(input.id + "Error");
-
-            // remove commas so validation works
-            let rawValue = input.value.replace(/,/g, "");
-            const value = parseFloat(rawValue);
-
-            if (rawValue === "" || isNaN(value) || value <= 0) {
-                errorSpan.style.display = "block";
-                input.style.borderColor = "#dc3545";
-            } else {
-                errorSpan.style.display = "none";
-                input.style.borderColor = "#28a745";
-            }
-        }
-        // Format user input with Indian commas
-            function formatNumberInput(input) {
-            // remove commas
-            let value = input.value.replace(/,/g, "");
-            
-            if (isNaN(value) || value === "") {
-                input.value = "";
-                return;
-            }
-            
-            // format in Indian numbering system
-            input.value = parseInt(value, 10).toLocaleString("en-IN");
-            }
-        
-        function calculateInterest() {
-            const principal = parseFloat(document.getElementById("principal").value.replace(/,/g, ""));
-            const annualRate = parseFloat(document.getElementById("annualRate").value.replace(/,/g, ""));
-            const interestType = document.querySelector('input[name="interestType"]:checked').value;
-            const compoundingFrequency = parseInt(document.getElementById("compoundingFrequency").value);
-            const periodType = document.querySelector('input[name="periodType"]:checked').value;
-            const dateRangeError = document.getElementById("dateRangeError");
-
-            let totalDays;
-
-            if (periodType === 'dates') {
-                const startVal = document.getElementById("startDate").value;
-                const endVal = document.getElementById("endDate").value;
-
-                if (!startVal || !endVal) {
-                    alert("Please select both a start date and an end date!");
-                    return;
-                }
-
-                const startDate = new Date(startVal);
-                const endDate = new Date(endVal);
-                const diffMs = endDate - startDate;
-
-                if (diffMs <= 0) {
-                    dateRangeError.style.display = "block";
-                    return;
-                }
-                dateRangeError.style.display = "none";
-
-                // Whole days between the two dates
-                totalDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
-            } else {
-                const years = parseInt(document.getElementById("years").value) || 0;
-                const months = parseInt(document.getElementById("months").value) || 0;
-                const weeks = parseInt(document.getElementById("weeks").value) || 0;
-                const days = parseInt(document.getElementById("days").value) || 0;
-
-                // Check if at least one period is entered
-                if (years === 0 && months === 0 && weeks === 0 && days === 0) {
-                    alert("Please enter at least one time period (years, months, weeks, or days)!");
-                    return;
-                }
-
-                // Convert everything to days for calculation
-                // 1 year = 365 days, 1 month = 30.42 days (average), 1 week = 7 days
-                totalDays = (years * 365) + (months * 30.42) + (weeks * 7) + days;
-            }
-
-            const timeInYears = totalDays / 365;
-            
-            let interest, totalAmount;
-            
-            if (interestType === 'simple') {
-                // Simple Interest: SI = P × R × T / 100
-                interest = (principal * annualRate * timeInYears) / 100;
-                totalAmount = principal + interest;
-            } else {
-                // Compound Interest: A = P(1 + R/(n×100))^(n×T)
-                // where n is the compounding frequency per year
-                const rate = annualRate / 100;
-                totalAmount = principal * Math.pow(1 + (rate / compoundingFrequency), compoundingFrequency * timeInYears);
-                interest = totalAmount - principal;
-            }
-            
-            // Format numbers with Indian currency format
-            const formatCurrency = (amount) => {
-                return new Intl.NumberFormat('en-IN', {
-                    style: 'currency',
-                    currency: 'INR',
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2
-                }).format(amount);
-            };
-            
-            document.getElementById("principalValue").textContent = formatCurrency(principal);
-            document.getElementById("interestEarned").textContent = formatCurrency(interest);
-            document.getElementById("totalAmount").textContent = formatCurrency(totalAmount);
-            
-            document.getElementById("result").style.display = "block";
-        }
-    </script>
+  </form>
 </body>
 </html>

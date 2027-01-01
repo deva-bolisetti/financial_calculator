@@ -1,250 +1,66 @@
 <!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <title>FD Calculator</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="/css/fd_calculator.css">
-    
-</head>
-
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/calculator :: calculator('Fixed deposit calculator', 'Estimate your maturity amount and the effect of tax on interest.', ~{::form})}">
 <body>
-    <!-- Desktop Sidebar -->
-    <div class="visible-desktop">
-        <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+  <form class="card panel" data-calculator="fd" novalidate>
+    <div th:replace="~{fragments/calculator :: heading('Deposit details')}"></div>
+    <div th:replace="~{fragments/calculator :: number('principalAmount', 'Deposit amount', 200000, '₹', 0.01, 2000000, 'any')}"></div>
+    <div th:replace="~{fragments/calculator :: number('interestRate', 'Annual interest', 7.5, '%', 0, 15, 'any')}"></div>
+    <div th:replace="~{fragments/calculator :: duration}"></div>
+    <label>Compounding frequency
+      <select class="select" name="compoundingFrequency" id="compoundingFrequency">
+        <option value="4">Quarterly</option>
+        <option value="12">Monthly</option>
+        <option value="2">Half-yearly</option>
+        <option value="1">Yearly</option>
+        <option value="365">Daily</option>
+      </select>
+    </label>
+    <label>Partial periods
+      <select class="select" name="fdMethod" id="fdMethod">
+        <option value="bank">Bank-style interest</option>
+        <option value="fractional">Fractional compounding</option>
+      </select>
+    </label>
+    <div data-when="fdMethod=bank">
+      <label>Opening date (optional)<input class="input" name="openingDate" id="openingDate" type="date"></label>
+      <p class="method-help">Full periods compound. Any remainder earns simple interest. Add a date for exact days over 365, or leave it blank to use months over 12.</p>
     </div>
-
-    <!-- Mobile Header -->
-    <div class="visible-mobile">
-            <div th:replace="~{fragments/header :: header}"></div>
+    <label>Tax rate on interest
+      <select class="select" name="taxBracket" id="taxBracket">
+        <option value="0">No tax</option>
+        <option value="5">5%</option>
+        <option value="10">10%</option>
+        <option value="15">15%</option>
+        <option value="20">20%</option>
+        <option value="25">25%</option>
+        <option value="30">30%</option>
+        <option value="custom">Custom rate</option>
+      </select>
+    </label>
+    <div data-when="taxBracket=custom">
+      <div th:replace="~{fragments/calculator :: number('customTaxRate', 'Custom tax rate', 15, '%', 0, null, 'any')}"></div>
     </div>
-    
-    <div class="content">
-        <div class="calculator-container">
-            <h1 class="calculator-title">FD Calculator</h1>
-            <h4 class="home-desc">Calculate your Fixed Deposit returns with ease</h4>
-
-            <div class="form-group">
-                <label class="form-label" for="principalAmount">Principal Amount (₹)</label>
-                <input type="number" id="principalAmount" class="form-input" placeholder="Enter principal amount"
-                    oninput="validateNumberInput(this)">
-                <div id="principalAmountError" class="error-message">Please enter a valid principal amount</div>
-            </div>
-
-            <div class="form-group">
-                <label class="form-label" for="interestRate">Annual Interest Rate (%)</label>
-                <input type="number" id="interestRate" class="form-input" placeholder="Enter annual interest rate" step="0.01"
-                    oninput="validateNumberInput(this)">
-                <div id="interestRateError" class="error-message">Please enter a valid interest rate</div>
-            </div>
-
-            <div class="form-group">
-                <label class="form-label" for="fdDurationYears">FD Duration</label>
-                <div style="display: flex; gap: 10px; align-items: center;">
-                    <div style="flex: 1;">
-                        <input type="number" id="fdDurationYears" class="form-input" placeholder="Years" min="0"
-                            oninput="validateNumberInput(this)">
-                        <div id="fdDurationYearsError" class="error-message">Please enter valid years</div>
-                    </div>
-                    <div style="flex: 1;">
-                        <input type="number" id="fdDurationMonths" class="form-input" placeholder="Months"
-                            min="0" max="11" oninput="validateMonthInput(this)">
-                        <div id="fdDurationMonthsError" class="error-message">Please enter valid months (0-11)</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label class="form-label" for="compoundingFrequency">Compounding Frequency</label>
-                <select id="compoundingFrequency" class="form-input">
-                    <option value="quarterly">Quarterly (Most Common)</option>
-                    <option value="monthly">Monthly</option>
-                    <option value="half-yearly">Half-Yearly</option>
-                    <option value="yearly">Yearly</option>
-                    <option value="daily">Daily</option>
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label class="form-label" for="taxBracket">Tax Bracket (%)</label>
-                <select id="taxBracket" class="form-input">
-                    <option value="0">No Tax / Below Exemption Limit</option>
-                    <option value="5">5% (₹4L - ₹8L)</option>
-                    <option value="10">10% (₹8L - ₹12L)</option>
-                    <option value="15">15% (₹12L - ₹16L)</option>
-                    <option value="20">20% (₹16L - ₹20L)</option>
-                    <option value="25">25% (₹20L - ₹24L)</option>
-                    <option value="30">30% (Above ₹24L)</option>
-                    <option value="custom">Custom Rate</option>
-                </select>
-            </div>
-
-            <div class="form-group" id="customTaxGroup" style="display: none;">
-                <label class="form-label" for="customTaxRate">Custom Tax Rate (%)</label>
-                <input type="number" id="customTaxRate" class="form-input" placeholder="Enter custom tax rate" 
-                    min="0" max="50" oninput="validateNumberInput(this)">
-                <div id="customTaxRateError" class="error-message">Please enter a valid tax rate</div>
-            </div>
-
-            <button class="calculate-btn" onclick="calculateFD()">Calculate FD Returns</button>
-
-            <div id="result" class="result" style="display:none;">
-                <h3>FD Calculation Results:</h3>
-                <p id="principalAmountResult"></p>
-                <p id="maturityAmount"></p>
-                <p id="totalInterest"></p>
-                <p id="taxOnInterest"></p>
-                <p id="postTaxReturns"></p>
-                <p id="effectiveRate"></p>
-                <p id="fdSummary"></p>
-            </div>
-
-            <div class="info-box">
-                <strong>Note:</strong> Interest on FD is taxable as per your income tax slab. TDS is deducted if interest exceeds ₹40,000 per year (₹50,000 for senior citizens). This calculator provides approximate values for planning purposes.
-            </div>
-        </div>
+    <div data-unless="taxBracket=0" hidden>
+      <label>Deduct tax from the deposit
+        <select class="select" name="taxTiming" id="taxTiming">
+          <option value="maturity">At maturity</option>
+          <option value="annual">Each year</option>
+        </select>
+      </label>
+      <p class="method-help">Annual deductions reduce the amount that compounds the following year. Tax on a final partial year is deducted at maturity.</p>
     </div>
-
-    <script>
-        function validateNumberInput(input) {
-            const errorSpan = document.getElementById(input.id + "Error");
-            if (input.value === "" || isNaN(input.value) || Number(input.value) < 0) {
-                errorSpan.style.display = "block";
-                return false;
-            } else {
-                errorSpan.style.display = "none";
-                return true;
-            }
-        }
-
-        function validateMonthInput(input) {
-            const errorSpan = document.getElementById(input.id + "Error");
-            const value = Number(input.value);
-            if (input.value === "" || isNaN(value) || value < 0 || value > 11) {
-                errorSpan.style.display = "block";
-                return false;
-            } else {
-                errorSpan.style.display = "none";
-                return true;
-            }
-        }
-
-        function toggleCustomTax() {
-            const taxBracket = document.getElementById("taxBracket").value;
-            const customTaxGroup = document.getElementById("customTaxGroup");
-            
-            if (taxBracket === "custom") {
-                customTaxGroup.style.display = "block";
-            } else {
-                customTaxGroup.style.display = "none";
-            }
-        }
-
-        function calculateFD() {
-            // Validate all inputs
-            const principalAmount = parseFloat(document.getElementById("principalAmount").value);
-            const interestRate = parseFloat(document.getElementById("interestRate").value);
-            const fdDurationYears = parseFloat(document.getElementById("fdDurationYears").value) || 0;
-            const fdDurationMonths = parseFloat(document.getElementById("fdDurationMonths").value) || 0;
-
-            // Calculate total duration in years
-            const totalDurationYears = fdDurationYears + (fdDurationMonths / 12);
-
-            // Validate inputs
-            if (!validateNumberInput(document.getElementById("principalAmount")) ||
-                !validateNumberInput(document.getElementById("interestRate")) ||
-                (fdDurationYears === 0 && fdDurationMonths === 0)) {
-
-                if (fdDurationYears === 0 && fdDurationMonths === 0) {
-                    alert("Please enter a valid FD duration (years or months)");
-                }
-                return;
-            }
-
-            const compoundingFrequency = document.getElementById("compoundingFrequency").value;
-            const taxBracket = document.getElementById("taxBracket").value;
-
-            // Compounding frequency mappings
-            const compoundingFrequencyMap = {
-                "daily": 365,
-                "monthly": 12,
-                "quarterly": 4,
-                "half-yearly": 2,
-                "yearly": 1
-            };
-
-            const n = compoundingFrequencyMap[compoundingFrequency];
-            const r = interestRate / 100;
-            const t = totalDurationYears;
-
-            // Calculate maturity amount using compound interest formula
-            // A = P(1 + r/n)^(nt)
-            const maturityAmount = principalAmount * Math.pow((1 + r / n), (n * t));
-            const totalInterest = maturityAmount - principalAmount;
-
-            // Calculate tax
-            let taxRate = 0;
-            if (taxBracket === "custom") {
-                const customTaxRate = parseFloat(document.getElementById("customTaxRate").value);
-                if (!validateNumberInput(document.getElementById("customTaxRate"))) {
-                    return;
-                }
-                taxRate = customTaxRate / 100;
-            } else {
-                taxRate = parseFloat(taxBracket) / 100;
-            }
-
-            const taxOnInterest = totalInterest * taxRate;
-            const postTaxReturns = maturityAmount - taxOnInterest;
-            const postTaxInterest = totalInterest - taxOnInterest;
-            
-            // Calculate effective post-tax annual return rate
-            const effectiveRate = ((postTaxReturns / principalAmount) ** (1 / totalDurationYears) - 1) * 100;
-
-            // Format duration display
-            let durationText = "";
-            if (fdDurationYears > 0 && fdDurationMonths > 0) {
-                durationText = `${fdDurationYears} years and ${fdDurationMonths} months`;
-            } else if (fdDurationYears > 0) {
-                durationText = `${fdDurationYears} years`;
-            } else {
-                durationText = `${fdDurationMonths} months`;
-            }
-
-            // Display results
-            document.getElementById("principalAmountResult").innerHTML =
-                `<span class="highlight">Principal Amount:</span> ₹${principalAmount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
-
-            document.getElementById("maturityAmount").innerHTML =
-                `<span class="highlight">Maturity Amount:</span> ₹${maturityAmount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
-
-            document.getElementById("totalInterest").innerHTML =
-                `<span class="highlight">Total Interest Earned:</span> ₹${totalInterest.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
-
-            document.getElementById("taxOnInterest").innerHTML =
-                `<span class="highlight">Tax on Interest:</span> ₹${taxOnInterest.toLocaleString('en-IN', { maximumFractionDigits: 0 })} (${(taxRate * 100)}%)`;
-
-            document.getElementById("postTaxReturns").innerHTML =
-                `<span class="highlight">Post-Tax Maturity:</span> ₹${postTaxReturns.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
-
-            document.getElementById("effectiveRate").innerHTML =
-                `<span class="highlight">Effective Annual Return:</span> ${effectiveRate.toFixed(2)}% (Post-Tax)`;
-
-            document.getElementById("fdSummary").innerHTML =
-                `<span class="highlight">FD Summary:</span> ₹${principalAmount.toLocaleString('en-IN')} invested at ${interestRate}% for ${durationText} (${compoundingFrequency} compounding)`;
-
-            document.getElementById("result").style.display = "block";
-        }
-
-        // Event listener for tax bracket change
-        document.getElementById("taxBracket").addEventListener("change", toggleCustomTax);
-
-        // Initialize on page load
-        window.onload = function () {
-            toggleCustomTax();
-        }
-    </script>
+    <div class="advanced">
+      <label class="check">
+        <input type="checkbox" class="checkbox checkbox-primary" name="includeTds" id="includeTds"
+               aria-controls="tdsFields">Estimate tax withheld (TDS)
+      </label>
+      <div data-when="includeTds=true" id="tdsFields" hidden>
+        <div th:replace="~{fragments/calculator :: number('tdsRate', 'TDS rate', 0, '%', 0, null, 'any')}"></div>
+        <p class="method-help">Enter the rate withheld on your interest. This estimate shows the credit against your tax. It does not apply statutory thresholds.</p>
+      </div>
+    </div>
+    <div th:replace="~{fragments/calculator :: inflation}"></div>
+  </form>
 </body>
-
 </html>

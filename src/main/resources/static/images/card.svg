@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 164">
+  <defs>
+    <linearGradient id="plastic" x2=".6" y2="1"><stop stop-color="#f4faff"/><stop offset="1" stop-color="#9bc9ff"/></linearGradient>
+  </defs>
+  <g transform="rotate(-14 107 78)">
+    <rect x="39" y="34" width="136" height="88" rx="11" fill="url(#plastic)"/>
+    <rect x="52" y="53" width="26" height="20" rx="4" fill="#ffdc79" stroke="#ffb039"/>
+    <path d="M59 53v20m12-20v20" stroke="#dc9c33"/>
+    <path d="M53 93h15m7 0h15m7 0h15m7 0h15" stroke="#6295ef" stroke-width="4" stroke-linecap="round"/>
+    <path d="M147 53q5 5 0 10m4-13q8 8 0 16m4-19q11 11 0 22" fill="none" stroke="#568aec" stroke-width="2"/>
+  </g>
+  <circle cx="163" cy="109" r="34" fill="#e28a18"/>
+  <circle cx="161" cy="104" r="34" fill="#ffda69"/>
+  <circle cx="161" cy="104" r="28" fill="#ffbd30" stroke="#f49c19" stroke-width="2"/>
+  <path d="M129 104a32 32 0 0 1 52-25" fill="none" stroke="#fff3af" stroke-width="3"/>
+  <path transform="rotate(12 161 104)" d="M151 90h21m-21 7h21m-18-7c19 0 16 16-1 16l14 14" fill="none" stroke="#fff6ce" stroke-width="4"/>
+  <path d="m19 54 2 5 5 2-5 1-2 6-1-6-6-1 6-2zm144-47 2 5 5 2-5 1-2 6-1-6-6-1 6-2zm41 51 2 6 6 2-6 2-2 6-2-6-6-2 6-2zM73 137l1 4 4 1-4 1-1 4-1-4-4-1 4-1z" fill="white"/>
+</svg>
