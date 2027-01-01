@@ -32,7 +32,26 @@ build/
 ### VS Code ###
 .vscode/
 
-debug.log
-resources - Shortcut.lnk
+# Local tools, logs and shortcuts
+*.log
+*.lnk
+.DS_Store
+Thumbs.db
+.github/java-upgrade/
+.github/modernize/
+__pycache__/
+.venv/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+application-local.properties
+application-local.yml
+application-local.yaml
 
 node_modules/

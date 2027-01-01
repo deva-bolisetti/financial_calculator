@@ -34,6 +34,8 @@ All six calculators update in the browser. Slider bounds are shortcuts. Enter an
 
 Pushing to `main` starts [Test and deploy calculator to Render](.github/workflows/dockerhub-publish.yml). You can also run the workflow manually on `main`. Production runs queue so they do not publish concurrently.
 
+Pull requests targeting `main` run the test job only. Publishing and Render deployment run exclusively on `main`.
+
 The test job rebuilds the stylesheet and runs the calculator, Spring Boot and Chromium desktop and mobile tests. If a check fails, the deploy job is skipped. The deploy job packages the tested JAR, pushes both a versioned image and `latest` to Docker Hub and requests that specific version from Render. It checks the public release ID and EMI page before reporting success.
 
 The repository uses three GitHub Actions secrets, `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` and `RENDER_DEPLOY_HOOK_URL`. Keep the [Render deploy hook](https://render.com/docs/deploy-hooks) private. If you rotate it, update the GitHub secret. To retry after a failure, run the workflow on the current `main` branch. Check the Actions logs and Render deployment status before retrying a timeout.

@@ -61,13 +61,4 @@ public class HomeController {
         log.info("Contact page accessed");
         return "home_views/contact";
     }
-
-    @GetMapping("/test")
-    public String Test() {
-        return "home_views/test";
-    }
-    
-    
-    
-    
 }
