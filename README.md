@@ -130,7 +130,9 @@ To save screenshots, set `SCREENSHOTS` to an existing directory outside the repo
 <details>
 <summary><strong>Maintainer setup and retries</strong></summary>
 
-Configure `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` and `RENDER_DEPLOY_HOOK_URL` as GitHub Actions secrets. The [Render deploy hook](https://render.com/docs/deploy-hooks) must belong to the service using the same Docker image repository. Update the secret if the hook rotates.
+In **Settings → Environments**, create `production` and allow deployments only from the branch `main`. Leave required reviewers off to keep deployments automatic. Only the deploy job uses this environment, after the test job succeeds. The repository requires all actions to use full commit SHAs.
+
+Store `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` and `RENDER_DEPLOY_HOOK_URL` under **production → Environment secrets**. Keep these names out of repository secrets so other jobs cannot inherit the credentials. The [Render deploy hook](https://render.com/docs/deploy-hooks) must belong to the service using the same Docker image repository. Update the secret if the hook rotates.
 
 Production runs queue to avoid simultaneous deployments. If verification times out, check the Actions logs and Render deployment status before manually running the workflow again on `main`.
 
