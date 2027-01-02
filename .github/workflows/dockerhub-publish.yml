@@ -75,7 +75,10 @@ jobs:
 
   deploy:
     needs: test
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    environment:
+      name: production
+      url: https://financial-calculator-xcbo.onrender.com
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
